@@ -1,14 +1,46 @@
 # Mi huerto
 
-App sin dependencias ni compilación, en tres archivos:
+![Modo Riego](docs/captura-riego.webp)
 
-- `index.html`: la estructura de la página (tarjetas, formularios).
-- `css/estilos.css`: colores, tipografía y acomodo.
-- `js/app.js`: datos, el huerto sobre la foto, clima, Home Assistant y chat.
-- `js/vista3d.js`: la pestaña "Vista 3D y cámaras" (usa Three.js r128 desde cdnjs).
-- `img/huerto-ejemplo.jpg`: la foto de ejemplo del huerto.
+App sin dependencias ni compilación: HTML, CSS y JavaScript normales.
 
-Mantén las carpetas `css/`, `js/` e `img/` junto a `index.html`.
+```
+index.html              estructura de la página (tarjetas, formularios)
+css/estilos.css         colores, tipografía y acomodo (los colores van al inicio)
+js/app/                 la app, en orden de carga:
+  nucleo.js             utilidades, datos y guardado, sensores, clima, Home Assistant, LUGAR
+  foto.js               el huerto sobre la foto: camas, zoom, edición, cambiar foto
+  paneles.js            paneles de Riego, General, Salud y detalle de cama
+  tablero.js            tarjetas, registro, hojas de zona/cultivo, respaldo, diálogos
+  chat.js               "Pregúntale a tu huerto" (solo dentro de Claude)
+  arranque.js           catálogo de plantas, migraciones y carga de datos (va al final)
+js/vista3d.js           pestaña "Vista 3D y cámaras"
+js/metas.js             modo Producción (metas del mes)
+js/clima.js             modo Clima y cálculo del sol
+js/efectos.js           sonidos
+js/vendor/three.min.js  Three.js r128 (local, para que el 3D funcione sin internet)
+img/                    foto del huerto (WebP) e íconos
+sw.js, manifest.webmanifest   app instalable y sin señal
+```
+
+Los archivos de `js/app/` comparten nombres entre sí, así que **el orden de los `<script>` en `index.html` importa**.
+
+## Ubicación
+La ubicación del huerto está en un solo lugar: `LUGAR` al inicio de `js/app/nucleo.js` (nombre, latitud, longitud y zona horaria). La usan el clima en vivo, el sol y la vista 3D.
+
+## Respaldo de tus datos
+Fuera de Claude todo se guarda en el navegador. En **Conexiones (engrane) › Respaldo de tus datos**:
+- **Exportar respaldo** baja un archivo `huerto-respaldo-AAAA-MM-DD.json` con riegos, cosechas, notas, camas, cámaras, fotos y metas.
+- **Importar respaldo** reemplaza los datos actuales por los del archivo (pide confirmación).
+- Haz uno cada mes; la app te avisa cuando pasan más de 30 días.
+
+Las fotos que subes se achican a 1800 px (la del huerto) o 1280 px (las de cámaras) para que quepan en el navegador. Si aun así se llena, sale un aviso arriba.
+
+## App instalable (sin señal)
+Abierta desde `http://localhost` o desde `https://`, el navegador ofrece "Instalar app". Una vez instalada abre sin internet con la última versión vista. Con internet siempre baja lo más nuevo, así que tus cambios se ven al recargar. Abriendo `index.html` directo (doble clic) o dentro de Claude no se instala, pero todo lo demás funciona.
+
+## Versiones con git
+El proyecto está en GitHub: `https://github.com/ArathJacobo061/HuertoApp`. `main` es la versión estable; los cambios se hacen en otra rama y se juntan cuando funcionan.
 
 ## El huerto en foto
 - Cada cama es un rectángulo sobre la foto, guardado en fracciones (0 a 1), así funciona con cualquier foto.
@@ -25,21 +57,22 @@ Mantén las carpetas `css/`, `js/` e `img/` junto a `index.html`.
 
 ## Datos en tiempo real
 - **Clima de Mazatlán (Open-Meteo):** se actualiza cada 10 minutos. Funciona al abrir el archivo desde tu compu o desde Home Assistant. Dentro de Claude el navegador bloquea conexiones a otros sitios.
-- **Home Assistant (sensores, flujo y válvulas):** en la tarjeta Conexiones pon la dirección (por ejemplo `http://homeassistant.local:8123`) y un token de larga duración (Perfil > Seguridad). Se conecta por WebSocket y todo se actualiza al instante. El token se guarda solo en el navegador.
+- **Home Assistant (sensores, flujo y válvulas):** en Conexiones (engrane) pon la dirección (por ejemplo `http://homeassistant.local:8123`) y un token de larga duración (Perfil > Seguridad). Se conecta por WebSocket y todo se actualiza al instante; si se cae, reintenta solo (10 s, 20 s… hasta cada 5 min). El token se guarda solo en el navegador.
 - **Riegos automáticos:** cuando una válvula pasa de abierta a cerrada, la app anota el riego con sus minutos y litros.
-- **Recomendado cuando tengas Home Assistant:** copia `index.html` y las carpetas `css/`, `js/` e `img/` a la carpeta `/config/www/huerto/` de Home Assistant. Se abre en `http://homeassistant.local:8123/local/huerto/index.html` y puedes agregarla al menú lateral con una tarjeta "Página web".
+- **Recomendado cuando tengas Home Assistant:** copia `index.html`, `sw.js`, `manifest.webmanifest` y las carpetas `css/`, `js/` e `img/` a la carpeta `/config/www/huerto/` de Home Assistant. Se abre en `http://homeassistant.local:8123/local/huerto/index.html` y puedes agregarla al menú lateral con una tarjeta "Página web".
 
 ## Escalable
 - **Riego en 4 zonas** según el agua que toma cada planta: 1 Hojas (lechugas, espinaca, cilantro, fresa), 2 Raíces y bulbos (rábano, zanahoria, papa, cebollas), 3 Frutos (tomate, chile, calabacita, pepino) y 4 Frutales. Cada zona tiene su umbral de humedad ("Regar abajo de"), que se cambia al abrir la zona. La configuración de ESPHome y las automatizaciones están en `huerto/home-assistant/`.
 - Zonas, cultivos y sensores son datos, no código: usa "+ Zona" y "+ Cultivo" en el huerto, y en cada zona escribe el sensor de humedad y la válvula de Home Assistant.
 - Los sensores por defecto son los del YAML de ESPHome (`riego_huerto_*`). Se cambian en Conexiones > Sensores generales.
 
-## Dónde está cada cosa en `js/app.js`
+## Dónde está cada cosa
 - Colores: variables al inicio de `css/estilos.css`.
-- Guardado: `put` y `del` (en Claude usa su base de datos; fuera, localStorage).
-- Huerto en foto: `renderPhoto()`, `renderSide()` y `bedInfo()`. Las etapas por cultivo están en `etapas()`.
-- En vivo: `clima()`, `haConnect()`, `haTrack()`.
-- Chat: `preguntar()` y `contexto()` (solo funciona dentro de Claude).
+- Guardado: `put` y `del` en `nucleo.js` (en Claude usa su base de datos; fuera, localStorage). Los cambios se dibujan y se guardan juntos (`pedirRender`, `guardarPronto`).
+- Huerto en foto: `renderPhoto()` y `bedInfo()` en `foto.js`; `renderSide()` en `paneles.js`. Las etapas por cultivo están en `etapas()`.
+- En vivo: `clima()`, `haConnect()` (reintenta solo si se cae), `haTrack()` y `valvula()` en `nucleo.js`. Las válvulas pueden ser `switch.*` o `valve.*`.
+- Respaldo: `exportar()` e `importar()` en `tablero.js`.
+- Chat: `preguntar()` y `contextoChat()` en `chat.js` (solo funciona dentro de Claude).
 
 Fuera de Claude los datos empiezan con tus 12 cultivos de ejemplo y se guardan en el navegador; los datos de la nube viven en la versión publicada en Claude.
 

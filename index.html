@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1d11">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi huerto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Mi huerto</title>
 <meta name="claude:search" content="Tablero de un huerto casero sobre una foto aérea real: cada cama de cultivo está marcada sobre la imagen y al tocarla se acerca y muestra la salud de las plantas, la etapa, los frutos, la humedad y el riego. Se pueden dibujar y mover camas y cambiar la foto. Debajo hay clima, válvulas de riego, chat con el huerto, plan de la semana, registro y conexiones a Home Assistant. Parecido a un panel de agricultura inteligente o gemelo digital de un jardín.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,7 +35,7 @@
   <div class="areas" id="areas" aria-label="Áreas del huerto"></div></div>
   <div class="stagewrap">
    <div class="viewer" id="viewer">
-    <div class="stage" id="stage"><img id="foto" src="img/huerto-19.jpg" alt="Foto aérea del huerto" draggable="false"><div class="light" id="light"></div><div class="beds" id="beds"></div><div class="draft" id="draft"></div></div>
+    <div class="stage" id="stage"><img id="foto" src="img/huerto-19.webp" alt="Foto aérea del huerto" draggable="false"><div class="light" id="light"></div><div class="beds" id="beds"></div><div class="draft" id="draft"></div></div>
     <div class="vtools">
      <button class="glass pill" type="button" id="zIn" aria-label="Acercar">+</button><button class="glass pill" type="button" id="zOut" aria-label="Alejar">−</button><button class="glass pill" type="button" id="zAll">Ver todo</button><button class="glass pill" type="button" id="zFull">Pantalla completa</button>
     </div>
@@ -100,6 +104,11 @@
       <p class="sub" style="margin:0">El token se guarda solo en este navegador, nunca en la nube.</p>
      </form></details>
     <details><summary>Sensores generales</summary><form id="fSens" style="display:grid;gap:8px;margin-top:8px"></form></details>
+    <details open><summary>Respaldo de tus datos</summary><div style="display:grid;gap:8px;margin-top:8px">
+     <p class="sub" style="margin:0">Guarda riegos, cosechas, notas, camas y fotos en un archivo. Si se borra el navegador o cambias de compu, lo cargas y vuelve todo.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="go" id="bkExp">Exportar respaldo</button><label class="filebtn" style="position:relative">Importar respaldo<input type="file" id="bkIn" accept="application/json,.json"></label></div>
+     <p class="sub" style="margin:0" id="bkSub"></p>
+    </div></details>
    </div>
   </div>
  </div>
@@ -140,7 +149,13 @@
 <div id="regDlg" class="dlg" role="dialog" aria-modal="true" aria-label="Anotar"><div class="dlgin" id="regIn"></div></div>
 <div id="sheet" role="dialog" aria-modal="true"><div class="card" id="sheetIn"></div></div>
 
-<script src="js/app.js"></script>
+<!-- La app va en varios archivos que comparten nombres; el orden importa y arranque.js va al final -->
+<script src="js/app/nucleo.js"></script>
+<script src="js/app/foto.js"></script>
+<script src="js/app/paneles.js"></script>
+<script src="js/app/tablero.js"></script>
+<script src="js/app/chat.js"></script>
+<script src="js/app/arranque.js"></script>
 <script src="js/vista3d.js"></script>
 <script src="js/metas.js"></script>
 <script src="js/clima.js"></script>

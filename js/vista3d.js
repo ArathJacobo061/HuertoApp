@@ -9,7 +9,9 @@ const LOOK={tomate:[0x3d8a3a,0xe0452c],fresa:[0x4a9a42,0xe23b4e],zanahoria:[0x8f
 const FRUTO=/tomate|fresa|chile|r[aá]bano|zanahoria|lim[oó]n|naranja|mango|calabacita|pepino|aguacate/i;
 const kind=c=>{if(c&&LOOK[c.id])return c.id;const n=(c&&c.nombre||'').toLowerCase();for(const k of Object.keys(LOOK))if(n.includes(k.slice(0,5)))return k;if(/r[aá]bano/.test(n))return 'rabano';if(/lim[oó]n/.test(n))return 'limon';return null};
 
-function cargarThree(){return new Promise((ok,no)=>{if(window.THREE)return ok(window.THREE);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>ok(window.THREE);s.onerror=no;document.head.append(s)})}
+// Three.js va en js/vendor/ para que la vista 3D funcione sin internet; si falta, se baja de cdnjs.
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+async function cargarThree(){if(!window.THREE){try{await script('js/vendor/three.min.js')}catch(e){await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')}}return window.THREE}
 
 async function iniciar(){
  if(started)return;started=true;$('v3dMsg').textContent='Cargando el huerto en 3D…';
@@ -230,7 +232,7 @@ x,y,w,h son la caja de cada hallazgo como fracción del ancho y alto de la image
   const sal=String(J.salud||'').toLowerCase().replace('é','e');const hall=(J.hallazgos||[]).slice(0,8);
   let fid=f&&f.id,doc;
   if(f){doc={...f,analisis:J.resumen||'',salud:sal,hallazgos:hall}}
-  else{fid=h.uid();let url=null;if(h.assets()){try{const a=await h.assets().upload(file);url=a.url}catch(e){}}if(!url)url=await new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(file)});doc={cama:b.id,camara:'',url,ts:Date.now(),analisis:J.resumen||'',salud:sal,hallazgos:hall,origen}}
+  else{fid=h.uid();let url=null;if(h.assets()){try{const a=await h.assets().upload(file);url=a.url}catch(e){}}if(!url)url=(await h.achicarFoto(file,1280)).url();doc={cama:b.id,camara:'',url,ts:Date.now(),analisis:J.resumen||'',salud:sal,hallazgos:hall,origen}}
   const {id,...rest}=doc;h.put('fotos',fid,rest);FOTO_I=0;
   const cambios={};if(['sana','estres','plaga','enferma'].includes(sal)&&sal!==(b.salud||'sana'))cambios.salud=sal;if(J.frutos!=null&&Number(J.frutos)>=0)cambios.frutos=Number(J.frutos);
   if(Object.keys(cambios).length)h.put('camas',b.id,{...b,...cambios});
@@ -242,7 +244,7 @@ x,y,w,h son la caja de cada hallazgo como fracción del ancho y alto de la image
 async function subirFoto(camId,file,stId){const h=H();const st=stId?$(stId):document.querySelector(`[data-camst="${CSS.escape(camId)}"]`);const say=t=>{if(st)st.textContent=t};
  let url=null,id=null;
  if(h.assets()){try{say('Subiendo foto…');const a=await h.assets().upload(file);url=a.url;id=a.id}catch(e){say('No se pudo subir: '+(e.message||e));return}}
- else{url=await new Promise(r=>{const rd=new FileReader();rd.onload=()=>r(rd.result);rd.readAsDataURL(file)})}
+ else{try{url=(await h.achicarFoto(file,1280)).url()}catch(e){say('No se pudo abrir la foto: '+e.message);return}}
  const fid=h.uid();const doc={camara:camId,url,asset:id,ts:Date.now(),analisis:''};h.put('fotos',fid,doc);
  const sample=h.sample();if(!sample){say('Foto guardada. La revisión con Claude solo funciona dentro de Claude.');return}
  const cm=h.S.camaras.find(c=>c.id===camId);const b=cm&&h.S.camas.find(x=>x.id===cm.cama);const c=b&&h.S.cultivos.find(x=>x.id===b.cultivo);

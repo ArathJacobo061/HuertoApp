@@ -1,0 +1,65 @@
+// Arranque: puente para la vista 3D, pestañas, catálogo de plantas, migraciones y carga de datos. Va al final.
+// Se carga como script normal: comparte nombres con los demás archivos de js/app/ (ver index.html).
+
+// ===== Puente para la pestaña 3D y navegación por pestañas =====
+window.HUERTO={render:()=>render(),LUGAR,achicarFoto,flash,humZona,cosechaEst,SAL,today,parse,zcol,zoneState,valveOn,zonas,sens,lastLectura,WMO,S,put,del,uid,esc,num,fmtD,openSheet,closeSheet,enTemporada,foto,zona,bedInfo,cname,haNum,HA,selectBed,WX:()=>WX,sample:()=>sample,assets:()=>assets,haUrl:()=>{try{return localStorage.getItem('ha-url')||''}catch(e){return ''}}};
+function tab(){const v=location.hash==='#vista'?'vista':'tablero';$('t-tablero').classList.toggle('on',v==='tablero');$('t-vista').classList.toggle('on',v==='vista');document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));if(v==='vista'&&window.V3D)window.V3D.abrir()}
+window.addEventListener('hashchange',tab);setTimeout(tab,0);
+
+// ===== Arranque =====
+// app instalable y sin señal: solo en https o localhost (no dentro de Claude ni abriendo el archivo directo)
+if('serviceWorker' in navigator&&window.isSecureContext&&!window.claude&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+clima();setInterval(clima,600000);haConnect();setInterval(render,60000);
+// ===== Lista definitiva de plantas (19) =====
+// [id, nombre, zona, días a cosecha]  ·  frutales: [id, nombre, temporada]
+const CATALOGO_V=19;
+const ANUALES=[['tomate','Tomate',80],['chile','Chile',85],['calabacita','Calabacita',50],['pepino','Pepino',55],['fresa','Fresas',90],['zanahoria','Zanahoria',75],['rabano','Rábano',28],['papa','Papa',100],['cebolla','Cebolla',120],['cebolla_cambray','Cebolla cambray',70],['cebolla_morada','Cebolla morada',120],['lechuga','Lechuga orejona',55],['lechuga_romana','Lechuga romana',65],['espinaca','Espinaca',45],['cilantro','Cilantro',45]];
+const FRUTALES=[['limon','Limón','Todo el año, más en verano'],['mango','Mango','May a ago'],['naranja','Naranja','Nov a mar'],['aguacate','Aguacate','Jul a oct']];
+// 4 zonas de riego según el agua que toma cada planta
+const ZONAS4=[{id:'z1',nombre:'Zona 1 · Hojas',flujo:4,dias:[0,1,2,3,4,5,6],hora:'07:00',minutos:10,umbral:50},
+ {id:'z2',nombre:'Zona 2 · Raíces y bulbos',flujo:4,dias:[0,1,2,3,4,5,6],hora:'07:20',minutos:15,umbral:40},
+ {id:'z3',nombre:'Zona 3 · Frutos',flujo:4,dias:[1,3,5],hora:'07:45',minutos:25,umbral:40},
+ {id:'z4',nombre:'Zona 4 · Frutales',flujo:6,dias:[1,4],hora:'06:00',minutos:60,umbral:30}];
+const ZONA_DE={lechuga:1,lechuga_romana:1,espinaca:1,cilantro:1,fresa:1,rabano:2,zanahoria:2,papa:2,cebolla:2,cebolla_cambray:2,cebolla_morada:2,tomate:3,chile:3,calabacita:3,pepino:3,limon:4,mango:4,naranja:4,aguacate:4};
+const catalogo=()=>ANUALES.map(([id,nombre,dias])=>({id,nombre,zona:ZONA_DE[id],dias,siembra:'',tipo:'anual'})).concat(FRUTALES.map(([id,nombre,temporada])=>({id,nombre,zona:4,tipo:'perenne',temporada})));
+// Pasa de 2 zonas (hortalizas/frutales) a 4 una sola vez: crea las zonas, acomoda los cultivos y mueve el historial de frutales a la zona 4.
+function migrarZonas(){const aj=S.ajustes.find(x=>x.id==='zonas');if(aj&&Number(aj.v)>=4)return;
+ const viejo2=S.zonas.some(z=>z.id==='z2'&&/frutal/i.test(z.nombre||''));
+ ZONAS4.forEach(z=>put('zonas',z.id,z));
+ S.cultivos.forEach(c=>{const n=ZONA_DE[c.id];if(n&&c.zona!=n)put('cultivos',c.id,{...c,zona:n})});
+ if(viejo2)S.riegos.filter(r=>r.zona==2).forEach(r=>put('riegos',r.id,{...r,zona:4}));
+ put('ajustes','zonas',{v:4})}
+// Pasa a la foto de 19 camas una sola vez: quita las camas viejas, pone las nuevas y conserva notas/salud por planta.
+function migrarCamas(){const aj=S.ajustes.find(x=>x.id==='camas');if(aj&&Number(aj.v)>=CAMAS_V)return;
+ const viejas=S.camas.slice(),ids=new Set(CAMAS19.map(c=>c.id));
+ viejas.filter(b=>!ids.has(b.id)).forEach(b=>del('camas',b.id));
+ CAMAS19.forEach(c=>{const v=viejas.find(b=>b.cultivo&&b.cultivo===c.cultivo)||{};const ex={};['salud','nota','frutos'].forEach(k=>{if(v[k]!=null)ex[k]=v[k]});put('camas',c.id,{...c,...ex})});
+ S.camaras.forEach(k=>{const v=viejas.find(b=>b.id===k.cama);const n=v&&CAMAS19.find(c=>c.cultivo===v.cultivo);if(n&&n.id!==k.cama)put('camaras',k.id,{...k,cama:n.id})});
+ if(S.ajustes.some(x=>x.id==='foto'))del('ajustes','foto');try{localStorage.removeItem('huerto-foto')}catch(e){}
+ put('ajustes','camas',{v:CAMAS_V})}
+let sincronizado=false;
+// Deja exactamente las 19 plantas: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;migrarZonas();migrarCamas();const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+ const C=catalogo(),ids=new Set(C.map(c=>c.id));
+ C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
+ S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});
+ put('ajustes','catalogo',{v:CATALOGO_V})}
+function useLocal(){local=true;try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d)COLS.forEach(c=>S[c]=d[c]||[])}catch(e){}
+ if(!S.zonas.length){S.zonas=ZONAS4.map(z=>({...z}));
+  S.cultivos=catalogo();S.ajustes.push({id:'catalogo',v:CATALOGO_V},{id:'zonas',v:4});saveLocal()}
+ if(!S.camas.length){S.camas=CAMAS19.map(c=>({...c}));S.ajustes.push({id:'camas',v:CAMAS_V});saveLocal()}
+ if(!S.camaras.length){S.camaras=[{id:'k1',nombre:'Cámara tomates',cama:'cN',fuente:'sim',entidad:''},{id:'k2',nombre:'Cámara lechugas',cama:'cP',fuente:'fotos',entidad:''}];saveLocal()}
+ try{const lf=JSON.parse(localStorage.getItem('huerto-foto')||'null');if(lf&&!S.ajustes.some(x=>x.id==='foto'))S.ajustes.push({id:'foto',...lf})}catch(e){}
+ sincronizarCatalogo();render()}
+const timer=setTimeout(()=>{if(!db)useLocal()},12000);
+(async()=>{try{assets=window.claude?await window.claude.use('assets'):null}catch(e){assets=null}})();
+(async()=>{try{sample=window.claude?await window.claude.use('sample'):null}catch(e){sample=null}})();
+(async()=>{
+ try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ clearTimeout(timer);
+ if(!db){useLocal();return}
+ const pend=new Set(COLS);
+ const t2=setTimeout(()=>{if(pend.size)$('estTxt').textContent='Conexión lenta, reintentando…'},10000);
+ COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));pend.delete(c);if(!pend.size){clearTimeout(t2);sincronizarCatalogo()}render()},err=>{$('estTxt').textContent='Error al cargar: '+(err&&err.message||err)}));
+})();

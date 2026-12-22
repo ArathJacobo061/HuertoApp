@@ -3,7 +3,7 @@
 // sin internet (dentro de Claude) usa promedios de Mazatlán. El sol se calcula aquí mismo.
 {
 const H=()=>window.HUERTO;
-const LAT=23.2494,LON=-106.4111,TZ='America/Mazatlan';
+const{lat:LAT,lon:LON,tz:TZ}=window.HUERTO.LUGAR;
 // promedios aproximados por mes en Mazatlán
 const N={max:[26,26,27,28,30,31,32,32,32,31,29,27],min:[16,16,17,18,21,25,26,26,26,24,20,17],uv:[6,7,9,10,11,11,11,11,10,9,7,6],
  hum:[68,67,68,70,72,74,76,77,77,73,68,68],et0:[3,3.6,4.3,5,5.4,5.2,4.8,4.6,4.4,4.2,3.5,2.9],viento:[12,13,14,14,13,11,10,10,10,10,11,11],

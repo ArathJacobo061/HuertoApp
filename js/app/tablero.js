@@ -1,0 +1,188 @@
+// Tablero: tarjetas, registro, hojas de zona y cultivo, eventos, respaldo y diálogos.
+// Se carga como script normal: comparte nombres con los demás archivos de js/app/ (ver index.html).
+
+// ===== Render del tablero =====
+let regTipo='riego',verTodo=false;
+const TN={nota:'Nota',abono:'Abono',plaga:'Plaga',lectura:'Lectura',poda:'Poda'};
+const cname=id=>(S.cultivos.find(c=>c.id===id)||{nombre:'—'}).nombre;
+function relDia(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const n=Math.round((x-parse(today()))/864e5);return n===0?'hoy':n===1?'mañana':DIAS[d.getDay()]+' '+d.getDate()}
+function render(){
+ const t=today(),now=new Date(),SN=sens(),ZS=zonas();
+ renderPhoto();
+ $('fecha').textContent=DIASL[now.getDay()]+' '+now.getDate()+' de '+MESL[now.getMonth()];
+ const h=now.getHours();$('saludo').textContent=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+ const liveChip='<span class="chip c-ok"><span class="pulse on"></span>En vivo</span>';
+ // métricas
+ const hs=ZS.map(z=>({z,v:haNum(z.haH)})).filter(x=>x.v!=null);const lh=lastLectura('humedad');
+ const humTag=v=>v<30?'<span class="chip c-bad">Seco</span>':v>65?'<span class="chip c-water">Muy húmedo</span>':'<span class="chip c-ok">Bien</span>';
+ if(hs.length){const v=Math.min(...hs.map(x=>x.v));$('hum').innerHTML=esc(num(v))+'<small>%</small>';$('humSub').textContent=hs.map(x=>x.z.nombre.split('·').pop().trim()+' '+num(x.v)+'%').join(' · ');$('humChip').innerHTML=liveChip}
+ else if(lh){const v=Number(lh.humedad);$('hum').innerHTML=esc(num(v))+'<small>%</small>';$('humSub').textContent='A mano el '+fmtD(lh.fecha);$('humChip').innerHTML=humTag(v)}
+ else{$('hum').textContent='—';$('humSub').textContent='Anota una lectura en el registro';$('humChip').innerHTML=''}
+ const ta=haNum(SN.t),lt=lastLectura('temp');
+ if(ta!=null){$('temp').innerHTML=esc(num(ta,1))+'<small>°C</small>';$('tempSub').textContent='Sensor del huerto';$('tempChip').innerHTML=liveChip}
+ else if(WX){$('temp').innerHTML=esc(num(WX.current.temperature_2m,1))+'<small>°C</small>';$('tempSub').textContent='Mazatlán ahora';$('tempChip').innerHTML=liveChip}
+ else if(lt){$('temp').innerHTML=esc(num(lt.temp,1))+'<small>°C</small>';$('tempSub').textContent='A mano el '+fmtD(lt.fecha);$('tempChip').innerHTML=''}
+ else{$('temp').textContent='—';$('tempSub').textContent='Sin lecturas todavía';$('tempChip').innerHTML=''}
+ const dias=[...Array(14)].map((_,i)=>ymd(addD(parse(t),i-13)));
+ const lit=dias.map(d=>S.riegos.filter(x=>x.fecha===d).reduce((a,x)=>a+Number(x.litros||0),0));const mx=Math.max(1,...lit);
+ $('spark').innerHTML=lit.map((v,i)=>`<i class="${i===13?'t':''}" style="height:${v/mx*100}%" title="${fmtD(dias[i])}: ${num(v)} L"></i>`).join('');
+ $('agua').innerHTML=esc(num(lit.slice(7).reduce((a,b)=>a+b,0)))+'<small>L</small>';
+ const yr=String(now.getFullYear());$('anio').textContent=yr;
+ const cosY=S.cosechas.filter(x=>(x.fecha||'').startsWith(yr));const tot={};cosY.forEach(k=>tot[k.cultivo]=(tot[k.cultivo]||0)+Number(k.kg||0));
+ const top=Object.entries(tot).sort((a,b)=>b[1]-a[1])[0];
+ $('kg').innerHTML=esc(num(cosY.reduce((a,x)=>a+Number(x.kg||0),0),1))+'<small>kg</small>';
+ $('kgSub').textContent=top?'Lo que más da: '+cname(top[0])+' ('+num(top[1],1)+' kg)':'Aún sin cosechas este año';
+
+ // clima
+ if(WX){const c=WX.current,d=WX.daily;$('wxT').innerHTML=esc(num(c.temperature_2m,1))+'<small>°C</small>';$('wxD').textContent=WMO[c.weather_code]||'—';$('wxS').textContent='Máxima '+num(d.temperature_2m_max[0])+'°';
+  $('wxH').textContent=num(c.relative_humidity_2m)+'%';$('wxW').textContent=num(c.wind_speed_10m)+' km/h';$('wxE').textContent=num(d.et0_fao_evapotranspiration[0],1)+' mm';
+  $('wxWeek').innerHTML=d.time.map((f,i)=>`<div>${i===0?'Hoy':DIAS[parse(f).getDay()]}<b>${num(d.temperature_2m_max[i])}°</b>${num(d.precipitation_probability_max[i])}%</div>`).join('');
+  const p=d.precipitation_sum[0]+d.precipitation_sum[1];
+  $('wxTip').textContent=p>=5?'Se esperan '+num(p,1)+' mm entre hoy y mañana: puedes saltarte el próximo riego.':d.et0_fao_evapotranspiration[0]>=5?'Mucha evaporación hoy: revisa que el riego alcance, sobre todo lechugas y fresas.':'Sin lluvia importante: el programa de riego normal está bien.';
+  $('wxChip').innerHTML='<span class="pulse on"></span>En vivo · '+pad(WX.at.getHours())+':'+pad(WX.at.getMinutes())}
+ else{$('wxChip').innerHTML='<span class="pulse '+(wxErr?'bad':'wait')+'"></span>'+(wxErr?'Sin conexión':'Cargando');if(wxErr)$('wxTip').textContent=wxErr}
+
+ // riego
+ $('haChip2').innerHTML=HA.ok?'<span class="pulse on"></span>Válvulas en vivo':'<span class="pulse"></span>Llave programada';
+ const f=haNum(SN.f);
+ const hoyR=[];ZS.forEach(z=>{if(!(z.dias||[]).includes(now.getDay()))return;const[hh,mm]=(z.hora||'07:00').split(':').map(Number);const at=new Date();at.setHours(hh,mm,0,0);const hecho=S.riegos.some(r=>r.zona==z.n&&r.fecha===t);hoyR.push({z,at,hecho,paso:at<now})});
+ hoyR.sort((a,b)=>a.at-b.at);
+ $('hoyR').innerHTML=hoyR.length?`<div class="sec" style="margin-top:0">Riegos de hoy · ${hoyR.filter(x=>x.hecho).length} de ${hoyR.length} anotados</div><div class="tl">${hoyR.map(x=>`<div class="${x.hecho?'ok':x.paso?'late':''}"><i></i><b>${esc(x.z.hora)}</b><span>${esc(x.z.nombre.split('·').pop().trim())}</span><span>${x.hecho?'Hecho':x.paso?'Sin anotar':'Pendiente'}</span></div>`).join('')}</div>`:'<div class="sec" style="margin-top:0">Hoy no toca regar</div>';
+ $('valves').innerHTML=ZS.map(z=>{const on=valveOn(z);const nx=proxRiegos(z,8)[0];
+  return `<div class="valve"><div><b><span class="zdot" style="background:${zcol(z.n)}"></span>${esc(z.nombre)}</b><div class="sub" style="margin:2px 0 0">${on?'Regando ahora'+(f!=null?' · '+num(f,1)+' L/min':''):nx?'Próximo: '+relDia(nx)+' '+esc(z.hora)+' · '+num(z.minutos)+' min':'Sin programa'}</div></div>${valveBtn(z)||`<button class="x" data-zone="${z.n}">Programa</button>`}</div>`}).join('')||'<p class="empty">Agrega una zona desde el huerto.</p>';
+ const pil=S.tareas.find(x=>/pila/i.test(x.texto||'')&&!x.hecha);
+ $('battSub').textContent=pil?(pil.vence?'Revisar pilas el '+fmtD(pil.vence):'Revisar pilas pronto'):'Agrega una tarea para revisar las pilas';
+ $('battFill').setAttribute('fill',pil&&pil.vence&&pil.vence<=t?'#f2b84b':'#5fd07e');
+
+ // plan (oculto por ahora: solo se calcula si su tarjeta se ve)
+ if(!$('plan').closest('.card').hidden){const items=[];const fin=ymd(addD(parse(t),6));
+ ZS.forEach(z=>proxRiegos(z,7).forEach(d=>items.push({d:ymd(d),k:'Riego',c:'c-water',txt:z.nombre,s:z.hora+' · '+num(z.minutos)+' min · unos '+num(z.minutos*z.flujo)+' L'})));
+ S.tareas.filter(x=>!x.hecha&&(!x.vence||x.vence<=fin)).forEach(x=>items.push({d:!x.vence||x.vence<t?t:x.vence,k:x.vence&&x.vence<t?'Atrasada':'Tarea',c:x.vence&&x.vence<t?'c-bad':'c-warn',txt:x.texto,s:x.vence&&x.vence<t?'Era para el '+fmtD(x.vence):'',tar:x.id}));
+ S.cultivos.forEach(c=>{const d=cosechaEst(c);if(d){const fd=ymd(d);if(fd<=fin)items.push({d:fd<t?t:fd,k:'Cosecha',c:'c-lime',txt:c.nombre,s:fd<t?'Ya está lista':'',crop:c.id})}});
+ if(window.METAS)window.METAS.proximas(6).forEach(x=>items.push({d:x.fecha<t?t:x.fecha,k:'Siembra',c:'c-ok',txt:'Sembrar '+x.n+' '+x.nombre.toLowerCase(),s:'Para tu meta del mes'}));
+ if(WX){const d=WX.daily;d.time.forEach((fd,i)=>{if(d.precipitation_sum[i]>=5)items.push({d:fd,k:'Lluvia',c:'c-water',txt:'Lluvia de '+num(d.precipitation_sum[i],1)+' mm',s:'Considera saltar el riego'})})}
+ items.sort((a,b)=>a.d.localeCompare(b.d)||(a.tar?-1:1));
+ $('plan').innerHTML=items.slice(0,9).map(x=>{const d=parse(x.d);return `<li><div class="day"><small>${DIAS[d.getDay()]}</small><b>${d.getDate()}</b></div>${x.tar?`<input type="checkbox" data-tar="${esc(x.tar)}" aria-label="Marcar hecha" style="width:22px;min-height:22px;flex:none">`:''}<div class="grow">${x.crop?`<button class="link" style="padding:0;color:var(--ink);font-size:15px" data-crop="${esc(x.crop)}">${esc(x.txt)}</button>`:`<div>${esc(x.txt)}</div>`}${x.s?`<div class="lines">${esc(x.s)}</div>`:''}</div><span class="chip ${x.c}">${x.k}</span></li>`}).join('')||'<li class="empty">Nada programado esta semana.</li>';
+ const hechas=S.tareas.filter(x=>x.hecha);
+ if(hechas.length)$('plan').innerHTML+=`<li><span class="lines grow">${hechas.length} tareas hechas</span><button class="link" id="limpiaHechas">Quitar hechas</button></li>`;}
+
+ // conexiones
+ const espOk=HA.ok&&ZS.some(z=>HA.st[z.haH]||HA.st[z.haV]);
+ const ic={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M10 20v-5h4v5"/></svg>',chip:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',cloud:'<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/></svg>'};
+ const row=(i,n,s,st)=>`<div class="conn"><div class="ico">${i}</div><div class="grow"><b style="font-size:14px">${n}</b><div class="lines">${s}</div></div><span class="pulse ${st}"></span></div>`;
+ $('conns').innerHTML=row(ic.cloud,'Nube de Claude',local?'Solo en este navegador':db?'Sincroniza tus dispositivos':'Conectando…',db&&!local?'on':'wait')
+  +row(ic.sun,'Clima',WX?'Mazatlán, cada 10 min':wxErr?'Solo fuera de Claude':'Conectando…',WX?'on':wxErr?'bad':'wait')
+  +row(ic.home,'Home Assistant',esc(HA.msg),HA.ok?'on':HA.ws?'wait':'')
+  +row(ic.chip,'ESP32 y sensores',espOk?'Enviando lecturas':'Pendiente de instalar',espOk?'on':'');
+ if(!$('fSens').contains(document.activeElement))$('fSens').innerHTML=Object.keys(SENS_L).map(k=>`<label>${SENS_L[k]}<input name="${k}" value="${esc(SN[k])}" autocomplete="off"></label>`).join('')+'<button class="go">Guardar sensores</button>';
+
+ $('bkSub').textContent=bkTxt();
+ // registro
+ renderReg();
+ const feed=[...S.riegos.map(x=>({...x,col:'riegos',k:'Riego',c:'c-water',txt:zona(x.zona).nombre+' · '+num(x.minutos)+' min · '+num(x.litros)+' L'})),
+  ...S.cosechas.map(x=>({...x,col:'cosechas',k:'Cosecha',c:'c-lime',txt:cname(x.cultivo)+' · '+(x.unidad&&x.unidad!=='kg'?num(x.cant)+' '+(x.unidad==='pieza'?'piezas':'manojos'):num(x.kg,2)+' kg')})),
+  ...S.bitacora.map(x=>({...x,col:'bitacora',k:TN[x.tipo]||'Nota',c:x.tipo==='plaga'?'c-bad':'',txt:x.texto+(x.humedad!==''&&x.humedad!=null?' · humedad '+x.humedad+'%':'')+(x.temp!==''&&x.temp!=null?' · '+x.temp+' °C':'')}))]
+  .sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
+ $('feed').innerHTML=feed.slice(0,verTodo?60:6).map(x=>`<li><div class="day"><small>${MES[parse(x.fecha).getMonth()]}</small><b>${parse(x.fecha).getDate()}</b></div><div class="grow">${esc(x.txt)}${x.nota?`<div class="lines">${esc(x.nota)}</div>`:''}</div>${x.ejemplo?'<span class="chip c-bad">ejemplo</span>':''}<span class="chip ${x.c}">${esc(x.k)}</span><button class="x" data-del="${x.col}/${esc(x.id)}" aria-label="Borrar">✕</button></li>`).join('')||'<li class="empty">Aún no hay registros.</li>';
+ $('verTodo').textContent=verTodo?'Ver menos':'Ver todo ('+feed.length+')';
+
+ const ej=S.riegos.concat(S.cosechas,S.bitacora,S.tareas).some(x=>x.ejemplo);
+ $('estTxt').textContent=local?'Guardando solo en este navegador':db?'Guardado en la nube':'Cargando datos…';
+ if(ej&&!$('limpiar')){const b=document.createElement('button');b.id='limpiar';b.className='glass pill';b.textContent='Borrar datos de ejemplo';b.onclick=()=>{['riegos','cosechas','bitacora','tareas'].forEach(c=>S[c].filter(x=>x.ejemplo).forEach(x=>del(c,x.id)));b.remove()};$('estado').append(b)}
+ window.V3D&&window.V3D.refresh();
+}
+
+function renderReg(){const f=$('fReg');if(f.contains(document.activeElement)&&f.dataset.t===regTipo)return;f.dataset.t=regTipo;const t=today();
+ const zo=zonas().map(z=>`<option value="${z.n}">${esc(z.nombre)}</option>`).join('');
+ const co=[...S.cultivos].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
+ f.innerHTML=regTipo==='riego'?`<label>Zona<select name="zona">${zo}</select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Minutos<input type="number" name="minutos" min="1" value="20" required></label><label class="g">Nota<input name="nota" placeholder="Opcional"></label><button class="go">Guardar riego</button>`
+ :regTipo==='cosecha'?`<label>Cultivo<select name="cultivo">${co}</select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Cantidad<input type="number" name="cant" min="0" step="any" required></label><label>Unidad<select name="unidad"><option value="kg">kg</option><option value="pieza">piezas</option><option value="manojo">manojos</option></select></label><label class="g">Nota<input name="nota" placeholder="Calidad, plagas…"></label><button class="go">Guardar cosecha</button>`
+ :`<label>Tipo<select name="tipo"><option value="nota">Nota</option><option value="lectura">Lectura</option><option value="abono">Abono</option><option value="plaga">Plaga</option><option value="poda">Poda</option></select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Humedad %<input type="number" name="humedad" min="0" max="100"></label><label>Temp °C<input type="number" name="temp" step="0.1"></label><label class="g" style="flex-basis:100%">Qué pasó<input name="texto" required placeholder="Ej. pulgón en las lechugas, apliqué jabón potásico"></label><button class="go">Guardar nota</button>`}
+
+// ===== Hoja de detalles (zonas y cultivos) =====
+let lastFocus=null;
+function openSheet(html){lastFocus=document.activeElement;$('sheetIn').innerHTML=html;$('sheet').classList.add('on');const i=$('sheetIn').querySelector('input,select,button');i&&i.focus()}
+function closeSheet(){$('sheet').classList.remove('on');lastFocus&&lastFocus.focus&&lastFocus.focus()}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))closeSheet()});
+function zoneSheet(n,nueva){const z=nueva?{n,nombre:'Zona '+n,dias:[],hora:'07:00',minutos:20,flujo:4,haH:'',haV:''}:zona(n);const{ur,hace}=zoneState(z);
+ const rs=S.riegos.filter(x=>x.zona==n).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,5);const hv=haNum(z.haH);
+ openSheet(`<form id="fZona"><h2>${esc(z.nombre)}</h2><p class="sub" style="margin:0 0 14px">${hv!=null?'Humedad en vivo '+num(hv)+'% · ':''}${ur?'Último riego '+(hace===0?'hoy':'hace '+hace+' días'):'Sin riegos anotados'} · ${S.cultivos.filter(c=>c.zona==n).length} cultivos</p>
+  <div style="display:grid;gap:10px">
+  <label>Nombre<input name="nombre" value="${esc(z.nombre)}" required></label>
+  <div><div class="sub" style="margin:0 0 6px">Días de riego</div><div class="days7">${DIAS.map((d,i)=>`<label><input type="checkbox" name="d${i}" ${z.dias&&z.dias.includes(i)?'checked':''}>${d}</label>`).join('')}</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><label>Hora<input type="time" name="hora" value="${esc(z.hora||'07:00')}"></label><label>Minutos<input type="number" name="minutos" min="0" value="${esc(z.minutos)}"></label><label>Litros por minuto<input type="number" name="flujo" min="0" step="0.1" value="${esc(z.flujo)}"></label><label>Regar abajo de (% humedad)<input type="number" name="umbral" min="5" max="90" value="${esc(z.umbral||UMBRAL)}"></label></div>
+  <p class="sub" style="margin:0">Cada riego usa unos ${num(z.minutos*z.flujo)} L. Litros por minuto = goteros × litros por hora de cada uno ÷ 60.</p>
+  <details ${z.haH||z.haV?'':'open'}><summary>Sensores de esta zona en Home Assistant</summary><div style="display:grid;gap:8px;margin-top:8px"><label>Humedad del suelo<input name="haH" value="${esc(z.haH||'')}" placeholder="sensor.…" autocomplete="off"></label><label>Válvula<input name="haV" value="${esc(z.haV||'')}" placeholder="switch.…" autocomplete="off"></label></div></details>
+  ${rs.length?`<div><div class="sub" style="margin:0 0 4px">Últimos riegos</div>${rs.map(r=>`<div class="lines">${fmtD(r.fecha)} · ${num(r.minutos)} min · ${num(r.litros)} L</div>`).join('')}</div>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="go">Guardar</button>${valveBtn(z)}<button type="button" data-close>Cancelar</button>${nueva?'':`<button type="button" class="x" id="delZona" style="margin-left:auto">Quitar zona</button>`}</div></div></form>`);
+ $('fZona').addEventListener('submit',e=>{e.preventDefault();const f=e.target;put('zonas','z'+n,{nombre:f.nombre.value.trim(),hora:f.hora.value,minutos:Number(f.minutos.value),flujo:Number(f.flujo.value),dias:DIAS.map((_,i)=>i).filter(i=>f['d'+i].checked),umbral:Number(f.umbral.value)||UMBRAL,haH:f.haH.value.trim(),haV:f.haV.value.trim()});closeSheet()});
+ const dz=$('delZona');dz&&dz.addEventListener('click',()=>{if(S.cultivos.some(c=>c.zona==n)){dz.textContent='Primero mueve sus cultivos';return}del('zonas','z'+n);closeSheet()})}
+function cropSheet(id,zn){const nuevo=!id;const c=nuevo?{nombre:'',zona:zn||(zonas()[0]||{}).n||1,tipo:'anual',dias:90,siembra:''}:S.cultivos.find(x=>x.id===id);if(!c)return;
+ const ks=S.cosechas.filter(k=>k.cultivo===id);const kg=ks.reduce((a,k)=>a+Number(k.kg||0),0);const st=cropState(c,false);
+ openSheet(`<form id="fCrop"><h2>${nuevo?'Nuevo cultivo':esc(c.nombre)}</h2>${nuevo?'':`<p class="sub" style="margin:0 0 14px">${esc(st.info)}${st.pct!=null?' · '+num(st.pct)+'% del ciclo':''} · ${ks.length?num(kg,1)+' kg cosechados en '+ks.length+' veces':'sin cosechas'}</p>`}
+  <div style="display:grid;gap:10px">
+  <label>Nombre<input name="nombre" value="${esc(c.nombre)}" required></label>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><label>Zona<select name="zona">${zonas().map(z=>`<option value="${z.n}" ${c.zona==z.n?'selected':''}>${esc(z.nombre)}</option>`).join('')}</select></label>
+  <label>Tipo<select name="tipo"><option value="anual" ${c.tipo!=='perenne'?'selected':''}>De temporada</option><option value="perenne" ${c.tipo==='perenne'?'selected':''}>Árbol o perenne</option></select></label></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><label>Siembra o trasplante<input type="date" name="siembra" value="${esc(c.siembra||'')}"></label><label>Días a cosecha<input type="number" name="dias" min="1" value="${esc(c.dias||'')}"></label></div>
+  <label>Temporada de cosecha (árboles)<input name="temporada" value="${esc(c.temporada||'')}" placeholder="Ej. May a ago"></label>
+  ${nuevo?'':`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:10px;border-top:1px solid var(--edge)"><label>Cosechar hoy (kg)<input type="number" id="kgHoy" min="0" step="0.05"></label><button type="button" id="cosHoy">Anotar cosecha</button></div>`}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="go">Guardar</button><button type="button" data-close>Cancelar</button>${nuevo?'':`<button type="button" class="x" id="delCrop" style="margin-left:auto">Quitar cultivo</button>`}</div></div></form>`);
+ $('fCrop').addEventListener('submit',e=>{e.preventDefault();const f=e.target;put('cultivos',id||uid(),{...c,nombre:f.nombre.value.trim(),zona:Number(f.zona.value),tipo:f.tipo.value,siembra:f.siembra.value,dias:Number(f.dias.value)||null,temporada:f.temporada.value.trim()});closeSheet()});
+ const ch=$('cosHoy');ch&&ch.addEventListener('click',()=>{const v=Number($('kgHoy').value);if(!v)return;put('cosechas',uid(),{cultivo:id,fecha:today(),kg:v,nota:'',ts:Date.now()});closeSheet()});
+ const dc=$('delCrop');dc&&dc.addEventListener('click',()=>{del('cultivos',id);closeSheet()})}
+
+// ===== Eventos =====
+function act(el){
+ if(el.dataset.del){const[c,id]=el.dataset.del.split('/');del(c,id)}
+ else if(el.dataset.crop)cropSheet(el.dataset.crop);
+ else if(el.dataset.zone)zoneSheet(Number(el.dataset.zone));
+ else if(el.dataset.newzone)zoneSheet(Math.max(0,...zonas().map(z=>z.n))+1,true);
+ else if(el.dataset.newcrop)cropSheet(null,Number(el.dataset.newcrop));
+ else if(el.dataset.valve)valvula(zona(el.dataset.valve),el.dataset.on!=='1',el);
+ else if(el.id==='limpiaHechas')S.tareas.filter(x=>x.hecha).forEach(x=>del('tareas',x.id));
+}
+document.addEventListener('click',e=>{if($('sheet').contains(e.target)&&!e.target.closest('[data-valve]'))return;const el=e.target.closest('[data-crop],[data-zone],[data-del],[data-newcrop],[data-newzone],[data-valve],#limpiaHechas');if(el)act(el)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.tar){const x=S.tareas.find(y=>y.id===t.dataset.tar);if(x)put('tareas',x.id,{...x,hecha:t.checked})}});
+$('fReg').addEventListener('change',e=>{if(e.target.name==='cultivo'){const m=S.metas.find(x=>x.cultivo===e.target.value);e.target.form.unidad.value=m&&m.u||'kg'}});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;regTipo=b.dataset.f;[...$('seg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderReg()});
+$('verTodo').addEventListener('click',()=>{verTodo=!verTodo;render()});
+$('fReg').addEventListener('submit',e=>{e.preventDefault();const f=e.target,ts=Date.now();
+ if(regTipo==='riego'){const z=Number(f.zona.value),m=Number(f.minutos.value);put('riegos',uid(),{zona:z,fecha:f.fecha.value,minutos:m,litros:Math.round(m*(zona(z).flujo||0)*10)/10,nota:f.nota.value.trim(),ts})}
+ else if(regTipo==='cosecha'){const u=f.unidad.value,v=Number(f.cant.value);put('cosechas',uid(),u==='kg'?{cultivo:f.cultivo.value,fecha:f.fecha.value,kg:v,nota:f.nota.value.trim(),ts}:{cultivo:f.cultivo.value,fecha:f.fecha.value,cant:v,unidad:u,kg:0,nota:f.nota.value.trim(),ts})}
+ else put('bitacora',uid(),{tipo:f.tipo.value,fecha:f.fecha.value,texto:f.texto.value.trim(),humedad:f.humedad.value,temp:f.temp.value,ts});
+ document.activeElement.blur();f.dataset.t='';renderReg()});
+$('fTar').addEventListener('submit',e=>{e.preventDefault();put('tareas',uid(),{texto:$('tTxt').value.trim(),vence:$('tVence').value,hecha:false,ts:Date.now()});$('tTxt').value='';$('tVence').value=''});
+$('autoR').addEventListener('click',()=>{const t=today();let n=0;
+ zonas().forEach(zo=>{if(!zo.dias||!zo.dias.length)return;const[h,m]=(zo.hora||'07:00').split(':').map(Number);
+  for(let i=13;i>=0;i--){const d=addD(parse(t),-i);const f=ymd(d);if(!zo.dias.includes(d.getDay()))continue;const at=new Date(d);at.setHours(h,m);if(at>new Date())continue;
+   if(S.riegos.some(r=>r.zona==zo.n&&r.fecha===f))continue;
+   put('riegos',uid(),{zona:zo.n,fecha:f,minutos:zo.minutos,litros:Math.round(zo.minutos*(zo.flujo||0)*10)/10,nota:'Llave programada',ts:Date.now()});n++}});
+ $('autoR').textContent=n?'Anotados '+n+' riegos':'Ya estaba al día'});
+$('fHA').addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('ha-url',$('haUrl').value.trim());localStorage.setItem('ha-tok',$('haTok').value.trim())}catch(x){}$('haTok').value='';HA.intentos=0;HA.malToken=false;haConnect()});
+$('haOff').addEventListener('click',()=>{try{localStorage.removeItem('ha-tok')}catch(x){}clearTimeout(HA.t);HA.t=0;HA.msg='Sin configurar';HA.ok=false;const w=HA.ws;HA.ws=null;try{w&&w.close()}catch(x){}render()});
+$('fSens').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={};Object.keys(SENS_L).forEach(k=>o[k]=f[k].value.trim());document.activeElement.blur();put('ajustes','sensores',o)});
+
+// ===== Respaldo: todos los datos en un archivo, para no perderlos si se borra el navegador =====
+function exportar(){const d={app:'mi-huerto',v:1,fecha:new Date().toISOString()};COLS.forEach(c=>d[c]=S[c]);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='huerto-respaldo-'+today()+'.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ try{localStorage.setItem('huerto-respaldo',today())}catch(e){}pedirRender()}
+async function importar(f){let d;try{d=JSON.parse(await f.text())}catch(e){flash('Ese archivo no es un respaldo válido.');return}
+ if(!d||typeof d!=='object'||!COLS.some(c=>Array.isArray(d[c]))){flash('Ese archivo no es un respaldo de Mi huerto.');return}
+ const n=COLS.reduce((a,c)=>a+(Array.isArray(d[c])?d[c].length:0),0);
+ if(!confirm(`¿Reemplazar todos tus datos por el respaldo${d.fecha?' del '+fmtD(String(d.fecha).slice(0,10)):''}? (${n} registros)`))return;
+ for(const c of COLS){if(!Array.isArray(d[c]))continue;const nuevos=d[c].filter(x=>x&&typeof x==='object'&&x.id);const ids=new Set(nuevos.map(x=>String(x.id)));
+  for(const x of S[c].filter(x=>!ids.has(String(x.id))))await del(c,x.id);for(const x of nuevos)await put(c,String(x.id),x)}
+ const ft=S.ajustes.find(x=>x.id==='foto');try{ft&&String(ft.url).startsWith('data:')?localStorage.setItem('huerto-foto',JSON.stringify({url:ft.url,ar:ft.ar})):localStorage.removeItem('huerto-foto')}catch(e){}
+ flash('Respaldo cargado: '+n+' registros.')}
+$('bkExp').addEventListener('click',exportar);
+$('bkIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importar(f)});
+const bkTxt=()=>{let u='';try{u=localStorage.getItem('huerto-respaldo')||''}catch(e){}return u?'Último respaldo: '+fmtD(u)+(daysBetween(u,today())>30?' · ya toca otro':''):'Aún no has hecho un respaldo.'};
+
+// ===== Diálogos: el tabulador no se sale del diálogo abierto =====
+document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const d=[...document.querySelectorAll('.dlg.on,#sheet.on')].pop();if(!d)return;
+ const fs=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea,summary,[tabindex="0"]')].filter(x=>x.offsetParent!==null);if(!fs.length)return;
+ const a=fs[0],z=fs[fs.length-1];if(!d.contains(document.activeElement)){e.preventDefault();a.focus()}else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+
