@@ -34,7 +34,10 @@ const PROD=()=>MODO==='produccion'&&!!window.METAS;
 function applyView(anim){const st=$('stage');st.classList.toggle('anim',!!anim);st.style.transform=`translate(${VIEW.x*100}%,${VIEW.y*100}%) scale(${VIEW.s})`;$('viewer').style.setProperty('--inv',(1/VIEW.s).toFixed(3));$('viewer').classList.toggle('zoomed',VIEW.s>1.01)}
 function clampView(){VIEW.s=Math.max(1,Math.min(5,VIEW.s));VIEW.x=Math.min(0,Math.max(1-VIEW.s,VIEW.x));VIEW.y=Math.min(0,Math.max(1-VIEW.s,VIEW.y))}
 function bbox(bs){const x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return{x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}}
-function zoomTo(b){const s=Math.max(1,Math.min(3.2,.62/Math.max(b.w,b.h)));const cx=b.x+b.w/2,cy=b.y+b.h/2;VIEW={s,x:.5-cx*s,y:.5-cy*s};clampView();applyView(true)}
+function zoomTo(b){
+ // con el huerto en grande no se acerca: la página baja hasta esa parte del huerto
+ if(document.body.classList.contains('grande')){VIEW={s:1,x:0,y:0};applyView(true);const r=$('viewer').getBoundingClientRect();scrollBy({top:r.top+(b.y+b.h/2)*r.height-innerHeight/2,behavior:'smooth'});return}
+ const s=Math.max(1,Math.min(3.2,.62/Math.max(b.w,b.h)));const cx=b.x+b.w/2,cy=b.y+b.h/2;VIEW={s,x:.5-cx*s,y:.5-cy*s};clampView();applyView(true)}
 function zoomBy(f,anim=true){const cx=(.5-VIEW.x)/VIEW.s,cy=(.5-VIEW.y)/VIEW.s;VIEW.s*=f;VIEW.x=.5-cx*VIEW.s;VIEW.y=.5-cy*VIEW.s;clampView();applyView(anim)}
 function renderPhoto(){
  const F=foto();const v=$('viewer');v.style.setProperty('--ar',F.ar);
@@ -84,7 +87,8 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
   else if(d.t==='size'&&d.n)put('camas',d.b.id,{...d.b,w:+d.n.w.toFixed(4),h:+d.n.h.toFixed(4)});
   else if((d.t==='move'||d.t==='size')&&!d.n)selectBed(d.b.id)};
  const suelta=e=>{dedos.delete(e.pointerId);if(dedos.size<2)pinch=null};v.addEventListener('pointerup',e=>{suelta(e);end()});v.addEventListener('pointercancel',e=>{suelta(e);drag=null;$('draft').innerHTML=''});
- v.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&VIEW.s===1&&e.deltaY>0)return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)},{passive:false});
+ v.addEventListener('wheel',e=>{if(document.body.classList.contains('grande')&&!e.ctrlKey&&!e.metaKey)return; // en grande la rueda baja la página
+  if(!e.ctrlKey&&!e.metaKey&&VIEW.s===1&&e.deltaY>0)return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)},{passive:false});
  v.addEventListener('keydown',e=>{const el=e.target.closest('[data-bed]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectBed(el.dataset.bed)}if(e.key==='Escape'&&SEL){e.stopPropagation();selectBed(null)}});
  $('zIn').onclick=()=>zoomBy(1.4);$('zOut').onclick=()=>zoomBy(1/1.4);$('zAll').onclick=()=>goArea('all');
  $('editBtn').onclick=()=>{EDIT=!EDIT;renderPhoto()};
@@ -97,28 +101,18 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
  $('side').addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){const t=$('modo').querySelector(`[data-m="${b.dataset.ir}"]`);t&&t.click()}});
  $('modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m===MODO)return;MODO=b.dataset.m;try{localStorage.setItem('huerto-modo',MODO)}catch(x){}const vw=$('viewer');vw.classList.remove('cambio');void vw.offsetWidth;vw.classList.add('cambio');clearTimeout(vw._t);vw._t=setTimeout(()=>vw.classList.remove('cambio'),900);window.FX&&window.FX.modo(MODO,Number(($('modoN-'+MODO)||{}).textContent)||0);SEL=null;FOCUS=null;CHIP='all';VIEW={s:1,x:0,y:0};applyView(true);renderPhoto();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
  $('side').addEventListener('click',e=>{const el=e.target.closest('[data-bed]');if(el)selectBed(el.dataset.bed);const ar=e.target.closest('[data-area]');if(ar)goArea(ar.dataset.area)});
- // Pantalla completa: el huerto crece desde su lugar hasta llenar la pantalla (y al salir se encoge de regreso).
- // Se mide antes y después del cambio y se anima la diferencia (técnica FLIP).
- const fondo=document.body.appendChild(Object.assign(document.createElement('div'),{className:'vfondo'}));
+ // Huerto en grande: el recuadro crece dentro de la página a todo lo ancho y empuja lo demás hacia abajo
+ // (la página se puede bajar con la rueda). Se anima su tamaño real, así nada se estira. Esc o el mismo botón lo regresa.
  const sinMov=matchMedia('(prefers-reduced-motion: reduce)');
- // También pide al navegador pantalla completa de verdad (sin barras): así el huerto usa toda la altura del monitor.
- const cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- const pantalla=async on=>{if(on===v.classList.contains('full'))return;const de=document.documentElement;
-  if(on&&de.requestFullscreen&&!document.fullscreenElement){try{await de.requestFullscreen({navigationUI:'hide'});await cuadro()}catch(e){}}
-  const a=v.getBoundingClientRect();
-  v.getAnimations().forEach(x=>x.cancel());v.classList.toggle('full',on);document.body.classList.toggle('fullmode',on);fondo.classList.toggle('on',on);
-  const zf=$('zFull');zf.innerHTML=on?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';zf.title=on?'Salir de pantalla completa':'Pantalla completa';zf.setAttribute('aria-label',zf.title);zf.setAttribute('aria-pressed',on);
-  if(!on&&document.fullscreenElement){try{await document.exitFullscreen();await cuadro()}catch(e){}}
+ const icono=on=>{const zf=$('zFull');zf.innerHTML=on?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';zf.title=on?'Regresar a su tamaño':'Ver el huerto en grande';zf.setAttribute('aria-label',zf.title);zf.setAttribute('aria-pressed',on)};
+ const grande=on=>{const B=document.body;if(on===B.classList.contains('grande'))return;const a=v.getBoundingClientRect();
+  v.getAnimations().forEach(x=>x.cancel());B.classList.toggle('grande',on);icono(on);VIEW={s:1,x:0,y:0};applyView(false);
+  if(!on)scrollTo({top:0});
   const b=v.getBoundingClientRect();window.FX&&window.FX.play&&window.FX.play('abrir');
-  if(sinMov.matches||!v.animate||!b.width)return;
-  if(!on)v.classList.add('saliendo');
-  const an=v.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:on?520:420,easing:'cubic-bezier(.22,.9,.24,1)'});
-  an.finished.catch(()=>{}).then(()=>v.classList.remove('saliendo'))};
- $('zFull').onclick=()=>pantalla(!v.classList.contains('full'));
- fondo.addEventListener('click',()=>pantalla(false));
- // si sales con Esc del navegador o F11, el huerto regresa a su lugar
- document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&v.classList.contains('full'))pantalla(false)});
- document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!v.classList.contains('full')||document.querySelector('.dlg.on,#sheet.on'))return;if(SEL||FOCUS)goArea('all');else pantalla(false)});
+  if(sinMov.matches||!v.animate)return;
+  v.animate([{width:a.width+'px',height:a.height+'px'},{width:b.width+'px',height:b.height+'px'}],{duration:on?650:480,easing:'cubic-bezier(.22,.9,.24,1)'})};
+ $('zFull').onclick=()=>grande(!document.body.classList.contains('grande'));
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.body.classList.contains('grande')||document.querySelector('.dlg.on,#sheet.on'))return;if(SEL||FOCUS)goArea('all');else grande(false)});
 }
 // subir la foto real del huerto
 let assets=null;

@@ -164,7 +164,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:30px;
 .areas .pill{flex:none;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .areas .pill.on{background:var(--ink);color:#10200f}
 .bed.area .tint{border-style:dashed}
-.viewer.full{position:fixed;inset:14px;margin:auto;z-index:8;width:min(calc(100vw - 28px),calc((100vh - 28px) * var(--ar)));height:auto;max-width:none;max-height:calc(100vh - 28px);border-radius:22px;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+
 body.fullmode{overflow:hidden}
 .tl{display:flex;gap:0;margin:8px 0 6px}
 .tl div{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;color:var(--mute);position:relative}
@@ -576,14 +576,6 @@ button.cargando{opacity:.7;cursor:progress}
 .solctl input[type=range]{width:100%}
 .solctl b{color:var(--ink);font-size:13px;text-align:right}
 @media(max-width:640px){.solbox{grid-template-columns:minmax(0,1fr)}}
-/* pantalla completa: fondo difuminado que aparece suave, y el huerto encima */
-.vfondo{position:fixed;inset:0;z-index:7;background:rgba(6,14,8,.5);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);opacity:0;pointer-events:none;transition:opacity .45s ease}
-.vfondo.on{opacity:1;pointer-events:auto}
-.viewer.saliendo{position:relative;z-index:8}
-/* en pantalla completa, lo que tocas (cama, zona) aparece flotando a un lado */
-body.fullmode.consel #side{position:fixed;z-index:9;right:20px;top:20px;bottom:20px;width:min(400px,34vw);max-height:none;overflow-y:auto;background:rgba(12,26,16,.82);animation:flota .35s cubic-bezier(.22,.9,.24,1) both}
-@keyframes flota{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-@media(max-width:900px){body.fullmode.consel #side{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:46vh}@keyframes flota{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}}
 /* ===== Botones con color: cada modo y cada zona tiene el suyo ===== */
 :root{--m-estado:#c6f36b;--m-riego:#4cc9ff;--m-clima:#ffd84a;--m-salud:#ff6b8a;--m-produccion:#ff9a3c}
 .seg.modo{background:rgba(8,16,10,.72);border-color:rgba(255,255,255,.16)}
@@ -593,15 +585,6 @@ body.fullmode.consel #side{position:fixed;z-index:9;right:20px;top:20px;bottom:2
 .seg.modo button:hover{background:color-mix(in srgb,var(--k) 18%,transparent)}
 .seg.modo button[aria-pressed=true]{background:var(--k);color:#0b160d;box-shadow:0 4px 18px color-mix(in srgb,var(--k) 55%,transparent)}
 .seg.modo button[aria-pressed=true] svg{stroke:#0b160d}
-.areas .pill.area{display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 5px;font-weight:700;color:#f4f8f1;
- background:color-mix(in srgb,var(--k) 16%,rgba(8,16,10,.75));border:1.5px solid color-mix(in srgb,var(--k) 70%,transparent);transition:background .25s,color .25s,box-shadow .25s,transform .15s}
-.areas .pill.area i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--k);color:#0b160d;font:800 12px Manrope,sans-serif;font-style:normal;flex:none}
-.areas .pill.area i svg{width:14px;height:14px;fill:#0b160d}
-.areas .pill.area:hover{background:color-mix(in srgb,var(--k) 30%,rgba(8,16,10,.75))}
-.areas .pill.area:active{transform:scale(.95)}
-.areas .pill.area.on{background:var(--k);color:#0b160d;border-color:var(--k);box-shadow:0 4px 18px color-mix(in srgb,var(--k) 55%,transparent)}
-.areas .pill.area.on i{background:#0b160d;color:var(--k)}
-.areas .pill.area.on i svg{fill:var(--k)}
 /* nombre de zona tocable en el panel de Riego (enfoca la zona en la foto) */
 .zlink{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:2px 6px 2px 0;border:0;background:none;color:var(--ink);font-size:15px;border-radius:8px}
 .zlink em{font-style:normal;color:var(--mute);transition:transform .2s,color .2s}
@@ -619,3 +602,19 @@ body:not(:has(#t-tablero.on)) .bar .seg.modo{display:none}
 .vtools .pill.ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* el saludo ya sale en el panel General: arriba de la foto no se repite */
 #t-tablero .hello{display:none}
+/* ===== Huerto en grande: crece dentro de la página y empuja lo demás hacia abajo ===== */
+body.grande:has(#t-tablero.on){height:auto;overflow:visible;display:block}
+body.grande #t-tablero.on{display:block}
+body.grande #t-tablero .hero{padding-bottom:24px}
+body.grande #t-tablero .hero>.wrap{height:auto;display:block}
+body.grande #t-tablero .stagewrap{flex-direction:column;align-items:stretch}
+body.grande #t-tablero .viewer{width:100%;height:auto;max-width:none;aspect-ratio:var(--ar);touch-action:pan-y;margin:0}
+body.grande #t-tablero .viewer.editing,body.grande #t-tablero .viewer.zoomed{touch-action:none}
+body.grande #t-tablero .side{height:auto;max-height:none;overflow:visible}
+/* el encabezado se queda arriba mientras bajas; los botones de la foto también */
+body.grande>header{position:sticky;top:0;z-index:6;background:rgba(10,22,13,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body.grande #t-tablero .viewer>.vtools:not(.right){position:fixed;left:max(3vw,16px);bottom:16px;z-index:5}
+/* al tocar una cama, su información flota a la derecha (no hay que bajar a buscarla) */
+body.grande.consel #side{position:fixed;z-index:7;right:max(3vw,16px);top:84px;width:min(400px,34vw);max-height:calc(100vh - 104px);overflow-y:auto;background:rgba(12,26,16,.9);animation:flota .35s cubic-bezier(.22,.9,.24,1) both}
+@keyframes flota{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media(max-width:900px){body.grande.consel #side{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:46vh}}
