@@ -49,10 +49,7 @@ function renderPhoto(){
   else if(MODO==='clima'&&!I.area){I.col='#d9e2d4';I.extra=''}const nm=I.area?b.nombre:I.c?I.c.nombre:'Sin cultivo';const dim=(SEL&&SEL!==b.id)||(!SEL&&FOCUS&&!FOCUS.includes(b.id));return `<div class="bed ${SEL===b.id||(!SEL&&FOCUS&&FOCUS.includes(b.id))?'sel':''} ${dim?'dim':''} ${I.on?'on':''} ${I.area?'area':''}" data-bed="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(nm)}: ${esc(I.k.info)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;--c:${I.col}"><div class="water"></div><div class="tint"></div><div class="tag"><i></i>${esc(nm)}${I.extra?` <em>${esc(I.extra)}</em>`:''}${I.pb!=null?`<b class="tbar"><u style="width:${I.pb}%"></u></b>`:''}</div><div class="hdl" data-hdl="1"></div></div>`}).join('');
  $('editBtn').setAttribute('aria-pressed',EDIT);$('editBtn').textContent=EDIT?'Listo':'Editar camas';
  const hint=$('vhint');hint.classList.toggle('on',EDIT||!S.camas.length);hint.textContent=EDIT?'Arrastra en un hueco para dibujar una cama · arrastra una cama para moverla':'Toca "Editar camas" para marcar tus camas';
- // arriba solo van la vista general y las zonas de riego: los cultivos y áreas se tocan directo en la foto
- const ch=[['all','Vista general']].concat(zonas().map(z=>['z:'+z.n,z.nombre]));
- // cada zona con su color y su número; "Vista general" en lima
- $('areas').innerHTML=ch.map(([k,n])=>{const z=k.startsWith('z:')?Number(k.slice(2)):0,nom=z?n.split('·').pop().trim():n;return `<button type="button" class="pill area ${k===CHIP?'on':''}" data-area="${esc(k)}" style="--k:${z?zcol(z):'#c6f36b'}" title="${esc(n)}"><i>${z||'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>'}</i>${esc(nom)}</button>`}).join('');
+ // (ya no hay barra de áreas: "Ver todo" está en la imagen y las zonas se tocan en el panel de Riego)
  renderSide()}
 function goArea(k){CHIP=k;FOCUS=null;SEL=null;
  if(k==='all'){VIEW={s:1,x:0,y:0};applyView(true);renderPhoto();return}
@@ -100,7 +97,6 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
  $('side').addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){const t=$('modo').querySelector(`[data-m="${b.dataset.ir}"]`);t&&t.click()}});
  $('modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m===MODO)return;MODO=b.dataset.m;try{localStorage.setItem('huerto-modo',MODO)}catch(x){}const vw=$('viewer');vw.classList.remove('cambio');void vw.offsetWidth;vw.classList.add('cambio');clearTimeout(vw._t);vw._t=setTimeout(()=>vw.classList.remove('cambio'),900);window.FX&&window.FX.modo(MODO,Number(($('modoN-'+MODO)||{}).textContent)||0);SEL=null;FOCUS=null;CHIP='all';VIEW={s:1,x:0,y:0};applyView(true);renderPhoto();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
  $('side').addEventListener('click',e=>{const el=e.target.closest('[data-bed]');if(el)selectBed(el.dataset.bed);const ar=e.target.closest('[data-area]');if(ar)goArea(ar.dataset.area)});
- $('areas').addEventListener('click',e=>{const el=e.target.closest('[data-area]');if(el){goArea(el.dataset.area);el.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}});
  // Pantalla completa: el huerto crece desde su lugar hasta llenar la pantalla (y al salir se encoge de regreso).
  // Se mide antes y después del cambio y se anima la diferencia (técnica FLIP).
  const fondo=document.body.appendChild(Object.assign(document.createElement('div'),{className:'vfondo'}));

@@ -602,3 +602,7 @@ body.fullmode.consel #side{position:fixed;z-index:9;right:20px;top:20px;bottom:2
 .areas .pill.area.on{background:var(--k);color:#0b160d;border-color:var(--k);box-shadow:0 4px 18px color-mix(in srgb,var(--k) 55%,transparent)}
 .areas .pill.area.on i{background:#0b160d;color:var(--k)}
 .areas .pill.area.on i svg{fill:var(--k)}
+/* nombre de zona tocable en el panel de Riego (enfoca la zona en la foto) */
+.zlink{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:2px 6px 2px 0;border:0;background:none;color:var(--ink);font-size:15px;border-radius:8px}
+.zlink em{font-style:normal;color:var(--mute);transition:transform .2s,color .2s}
+.zlink:hover em{color:var(--ink);transform:translateX(3px)}
