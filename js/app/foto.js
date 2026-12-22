@@ -15,7 +15,7 @@ function etapaAuto(c){const E=etapas(c);if(!c)return 0;const k=cropState(c,false
 const cropOf=b=>S.cultivos.find(c=>c.id===b.cultivo);
 const AREA={cultivo:'Cama de cultivo',agua:'Tinaco o tanque',casa:'Casa',bodega:'Bodega o composta',otro:'Otra área'};
 const isArea=b=>b.tipo&&b.tipo!=='cultivo';
-function bedInfo(b){if(isArea(b)){const lv=b.tipo==='agua'?haNum(sens().nivel):null;return{area:true,c:null,z:null,zs:{atr:false},k:{st:'area',info:AREA[b.tipo]||'Área',pct:null},col:b.tipo==='agua'?'#7cc8ff':'#e2cfa8',sal:null,E:[],ei:0,hv:null,on:b.tipo==='agua'&&zonas().some(valveOn),lv,extra:b.tipo==='agua'?(lv!=null?num(lv)+'%':b.capacidad?num(b.capacidad)+' L':''):''}}
+function bedInfo(b){if(isArea(b)){const N=b.tipo==='agua'?nivelTinaco():null;const lv=N?N.v:null;return{area:true,c:null,z:null,zs:{atr:false},k:{st:'area',info:AREA[b.tipo]||'Área',pct:null},col:b.tipo==='agua'?'#7cc8ff':'#e2cfa8',sal:null,E:[],ei:0,hv:null,on:b.tipo==='agua'&&zonas().some(valveOn),lv,extra:b.tipo==='agua'?(lv!=null?num(lv)+'%':b.capacidad?num(b.capacidad)+' L':''):''}}
  const c=cropOf(b);const z=c?zona(c.zona):null;const zs=z?zoneState(z):{atr:false};const k=c?cropState(c,zs.atr):{st:'off',info:'Sin cultivo',pct:null};
  const sal=b.salud&&b.salud!=='sana'?b.salud:null;const col=sal?SAL[sal][1]:{ok:'#5fd07e',lime:'#c6f36b',warn:'#f2b84b',off:'#d9e2d4'}[k.st];
  const E=etapas(c);const ei=b.etapa!=null&&b.etapa!==''?Math.min(Number(b.etapa),E.length-1):etapaAuto(c);
@@ -41,6 +41,13 @@ function zoomTo(b){
 function zoomBy(f,anim=true){const cx=(.5-VIEW.x)/VIEW.s,cy=(.5-VIEW.y)/VIEW.s;VIEW.s*=f;VIEW.x=.5-cx*VIEW.s;VIEW.y=.5-cy*VIEW.s;clampView();applyView(anim)}
 // Dibuja las camas sobre la foto (y en modo Clima, las sombras, la luz y la brújula). El control de hora del
 // modo Clima la llama solo a ella para que las sombras se muevan sin redibujar toda la app.
+// el tinaco se dibuja como un tanque con su nivel de agua, para que se reconozca de un vistazo
+function tanqueHTML(b,I){const lv=I.lv!=null?Math.max(0,Math.min(100,I.lv)):null;const y=(46-34*(lv!=null?lv:70)/100).toFixed(1);
+ return `<div class="tq${lv!=null&&lv<25?' bajo':''}"><svg viewBox="0 0 44 54" aria-hidden="true"><defs><clipPath id="tqc${esc(b.id)}"><rect x="5" y="10" width="34" height="38" rx="6"/></clipPath></defs>
+  <rect x="5" y="10" width="34" height="38" rx="6" fill="#1d3b52" stroke="#cfe9ff" stroke-width="2"/>
+  <g clip-path="url(#tqc${esc(b.id)})"><path class="tq-ola" d="M-30 ${y} q7 -3 14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 V60 H-30Z" fill="${lv!=null?'#5bb8ff':'rgba(91,184,255,.55)'}"/></g>
+  <rect x="12" y="4" width="20" height="7" rx="2.5" fill="#cfe9ff"/><path d="M9 20h26M9 34h26" stroke="rgba(207,233,255,.35)" stroke-width="1.5"/></svg>
+  <b>Tinaco</b><small>${lv!=null?num(lv)+'% · ':''}${b.capacidad?num(b.capacidad)+' L':'agua'}</small></div>`}
 function pintaCamas(){const C=MODO==='clima'&&window.CLIMA;
  $('sombras').innerHTML=C?C.sombrasSVG():'';const ro=$('solRosa');ro.hidden=!C;if(C){ro.innerHTML=C.rosa();$('light').style.background=C.luz()}
  const prim=new Map();S.camas.forEach(x=>{const c=!isArea(x)&&cropOf(x);if(c){const w=c.nombre.split(' ')[0];prim.set(w,(prim.get(w)||0)+1)}});
@@ -49,7 +56,7 @@ function pintaCamas(){const C=MODO==='clima'&&window.CLIMA;
  $('beds').innerHTML=S.camas.map(b=>{const I={...bedInfo(b)};if(PROD()&&!I.area){const P=I.c&&window.METAS.cama(I.c.id);I.col=P?P.col:'#8f9a8b';I.extra=P?P.extra:'';I.pb=P?P.pct:null;if(P)I.k={...I.k,info:P.info}}
   else if(MODO==='riego'&&!I.area){const hz=I.z&&humZona(I.z),h=hz?hz.v:null;I.col=h==null?(I.z?zcol(I.z.n):'#8f9a8b'):h<25?'#ff7a5c':h<40?'#f2b84b':'#7cc8ff';I.extra=I.on?'regando':h!=null?num(h)+'%':'';I.zn=I.z?I.z.n:null}
   else if(MODO==='salud'&&!I.area){I.col=I.sal?SAL[I.sal][1]:'#5fd07e';I.extra=I.sal?SAL[I.sal][0]:''}
-  else if(MODO==='clima'&&window.CLIMA){const K=window.CLIMA.camaSol(b);I.col=K.col;I.extra=K.extra}const nm=I.area?b.nombre:I.c?I.c.nombre:'Sin cultivo';const dim=(SEL&&SEL!==b.id)||(!SEL&&FOCUS&&!FOCUS.includes(b.id));return `<div class="bed ${SEL===b.id||(!SEL&&FOCUS&&FOCUS.includes(b.id))?'sel':''} ${dim?'dim':''} ${I.on?'on':''} ${I.area?'area':''} ${b.mitad?'mitad-'+b.mitad:''}" data-bed="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(nm)}: ${esc(I.k.info)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;--c:${I.col}"><div class="water"></div><div class="tint"></div><div class="tag">${I.zn?`<i class="zn">${I.zn}</i>`:'<i></i>'}${esc(corto(nm,b))}${I.extra?` <em>${esc(I.extra)}</em>`:''}${I.pb!=null?`<b class="tbar"><u style="width:${I.pb}%"></u></b>`:''}</div><div class="hdl" data-hdl="1"></div></div>`}).join('');}
+  else if(MODO==='clima'&&window.CLIMA){const K=window.CLIMA.camaSol(b);I.col=K.col;I.extra=K.extra}const nm=I.area?b.nombre:I.c?I.c.nombre:'Sin cultivo';const dim=(SEL&&SEL!==b.id)||(!SEL&&FOCUS&&!FOCUS.includes(b.id));return `<div class="bed ${SEL===b.id||(!SEL&&FOCUS&&FOCUS.includes(b.id))?'sel':''} ${dim?'dim':''} ${I.on?'on':''} ${I.area?'area':''} ${b.mitad?'mitad-'+b.mitad:''} ${b.tipo==='agua'?'agua':''}" data-bed="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(nm)}: ${esc(I.k.info)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;--c:${I.col}"><div class="water"></div><div class="tint"></div>${b.tipo==='agua'?tanqueHTML(b,I):''}<div class="tag">${I.zn?`<i class="zn">${I.zn}</i>`:'<i></i>'}${esc(corto(nm,b))}${I.extra?` <em>${esc(I.extra)}</em>`:''}${I.pb!=null?`<b class="tbar"><u style="width:${I.pb}%"></u></b>`:''}</div><div class="hdl" data-hdl="1"></div></div>`}).join('');}
 function renderPhoto(){
  const F=foto();const v=$('viewer');v.style.setProperty('--ar',F.ar);
  if($('foto').getAttribute('src')!==F.url){$('foto').src=F.url;document.documentElement.style.setProperty('--foto',`url("${String(F.url).replace(/["\\]/g,'')}")`)}

@@ -48,3 +48,15 @@ setTimeout(()=>{if(VIVO&&VIVO.fin<=Date.now())terminarRiego(true,true)},1500);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-regar],[data-parar]');if(!el)return;
  if(el.dataset.regar)regarSheet(Number(el.dataset.regar));
  else{const z=zona(el.dataset.parar);if(VIVO&&VIVO.n==z.n)terminarRiego(false);else valvula(z,false,el)}});
+
+// ===== Nivel del tinaco a mano: mueves la barra y el agua sube o baja en vivo =====
+document.addEventListener('input',e=>{const r=e.target.closest('[data-nivel-r]');if(!r)return;const c=r.closest('.tqcard');const v=Number(r.value);
+ const g=c.querySelector('.tq-agua');if(g){g.style.setProperty('--y',tqY(v)+'px');g.classList.remove('fantasma')}const t=c.querySelector('.tq-num');if(t)t.textContent=v+'%';c.classList.add('moviendo')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nivel-ok]');if(!b)return;const r=b.closest('.tqcard').querySelector('[data-nivel-r]');const v=Number(r.value);
+ put('bitacora',uid(),{tipo:'lectura',fecha:today(),nivel:v,texto:'Nivel del tinaco: '+v+'%',ts:Date.now()});flash('Tinaco al '+v+'% anotado');window.FX&&FX.play('ok')});
+// arrastrar sobre el dibujo del tinaco también cambia el nivel (cuando no hay sensor en vivo)
+{let tqArr=null;const nivelDe=(svg,ev)=>{const r=svg.getBoundingClientRect();const y=(ev.clientY-r.top)/r.height*200;return Math.round(Math.max(0,Math.min(100,(TQ_BOT-y)/(TQ_BOT-TQ_TOP)*100))/5)*5};
+ const mueve=(svg,ev)=>{const c=svg.closest('.tqcard');const r=c&&c.querySelector('[data-nivel-r]');if(!r)return;r.value=nivelDe(svg,ev);r.dispatchEvent(new Event('input',{bubbles:true}))};
+ document.addEventListener('pointerdown',e=>{const s=e.target.closest('.tqsvg');if(!s||!s.closest('.tqcard').querySelector('[data-nivel-r]'))return;tqArr=s;s.setPointerCapture&&s.setPointerCapture(e.pointerId);mueve(s,e);e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(tqArr)mueve(tqArr,e)});
+ document.addEventListener('pointerup',()=>{tqArr=null});}

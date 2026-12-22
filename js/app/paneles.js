@@ -5,9 +5,35 @@
 const UMBRAL=35; // % de humedad del suelo abajo del cual conviene regar
 function lluviaPronto(){if(!WX||!WX.daily)return null;const d=WX.daily;for(let i=0;i<2;i++){if((d.precipitation_sum[i]||0)>=5||(d.precipitation_probability_max[i]||0)>=60)return{i,mm:d.precipitation_sum[i]||0,p:d.precipitation_probability_max[i]||0}}return null}
 function humZona(z){const h=haNum(z.haH);if(h!=null)return{v:h,vivo:true};const l=lastLectura('humedad');return l?{v:Number(l.humedad),vivo:false,f:l.fecha}:null}
-function tinaco(){const cT=S.camas.find(x=>x.tipo==='agua');const cap=cT&&cT.capacidad||0;const lv=haNum(sens().nivel);
+// nivel del tinaco: el sensor en vivo, o el último que anotaste a mano
+function nivelTinaco(){const h=haNum(sens().nivel);if(h!=null)return{v:h,vivo:true};const l=lastLectura('nivel');return l?{v:Number(l.nivel),vivo:false,f:l.fecha}:null}
+// dibujo grande del tinaco: agua con olas y burbujas, regla de nivel y tubo hacia las plantas
+const TQ_TOP=44,TQ_BOT=172;const tqY=lv=>(TQ_BOT-(TQ_BOT-TQ_TOP)*Math.max(0,Math.min(100,lv))/100).toFixed(1);
+function tinacoSVG(lv,on){const y=tqY(lv!=null?lv:50),col=lv==null?'#5b7f99':'#4fb3ff';
+ return `<svg class="tqsvg ${on?'fluye':''}" viewBox="0 0 330 200" role="img" aria-label="Tinaco ${lv!=null?'al '+num(lv)+'%':'sin medir'}">
+ <defs><linearGradient id="tqAgua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".95"/><stop offset="1" stop-color="#1a5c96"/></linearGradient>
+  <linearGradient id="tqCuerpo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f1c24"/><stop offset=".45" stop-color="#2b4352"/><stop offset="1" stop-color="#0f1c24"/></linearGradient>
+  <clipPath id="tqDentro"><rect x="38" y="${TQ_TOP}" width="104" height="${TQ_BOT-TQ_TOP}" rx="16"/></clipPath></defs>
+ <path d="M0 186h330" stroke="#5a4325" stroke-width="6" stroke-linecap="round"/>
+ <rect x="30" y="36" width="120" height="144" rx="22" fill="url(#tqCuerpo)" stroke="#7cc8ff" stroke-opacity=".5" stroke-width="2"/>
+ <ellipse cx="90" cy="34" rx="44" ry="9" fill="#2b4352" stroke="#7cc8ff" stroke-opacity=".5" stroke-width="2"/><rect x="74" y="18" width="32" height="14" rx="4" fill="#3c5a6d"/>
+ <g clip-path="url(#tqDentro)"><rect x="38" y="${TQ_TOP}" width="104" height="${TQ_BOT-TQ_TOP}" fill="rgba(0,0,0,.35)"/>
+  <g class="tq-agua${lv==null?' fantasma':''}" style="--y:${y}px"><g class="tq-ola1"><path d="M-80 0 q13 -7 26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 V200 H-80Z" fill="url(#tqAgua)"/></g>
+   <g class="tq-ola2"><path d="M-80 5 q13 -6 26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 t26 0 V200 H-80Z" fill="${col}" opacity=".35"/></g>
+   ${lv!==0?`<g class="tq-burb" fill="#d9f0ff"><circle cx="58" cy="120" r="2.4"/><circle cx="92" cy="140" r="1.8"/><circle cx="118" cy="128" r="2.2"/><circle cx="76" cy="150" r="1.5"/></g>`:''}</g></g>
+ <g stroke="#cfe9ff" stroke-opacity=".55">${[0,25,50,75,100].map(p=>`<path d="M150 ${tqY(p)}h${p%50?6:10}" stroke-width="1.5"/>`).join('')}</g>
+ <g fill="#9fb7c6" font-size="9" font-family="Inter,sans-serif">${[50,100].map(p=>`<text x="164" y="${(+tqY(p)+3).toFixed(1)}">${p}%</text>`).join('')}</g>
+ <text class="tq-num" x="90" y="112" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="30" fill="#fff">${lv!=null?num(lv)+'%':'?'}</text>
+ <path class="tq-tubo" d="M150 168 H205 V150 H250 V168 H296" fill="none" stroke="#3c5a6d" stroke-width="7" stroke-linejoin="round"/>
+ <path class="tq-flujo" d="M150 168 H205 V150 H250 V168 H296" fill="none" stroke="#7cc8ff" stroke-width="3" stroke-dasharray="6 9" stroke-linejoin="round"/>
+ <rect x="196" y="140" width="24" height="20" rx="4" fill="#2b4352" stroke="#7cc8ff" stroke-opacity=".6"/><circle cx="208" cy="150" r="5" fill="none" stroke="#9fd3ff" stroke-width="1.5" class="tq-bomba"/>
+ <text x="208" y="134" text-anchor="middle" fill="#9fb7c6" font-size="8.5" font-family="Inter,sans-serif">bomba</text>
+ <g class="tq-gotas" fill="#7cc8ff"><path d="M300 172c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/><path d="M310 168c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/></g>
+ <g class="tq-mata"><path d="M308 186v-14" stroke="#3fae4a" stroke-width="3" stroke-linecap="round"/><path d="M308 176c0-7-5-10-11-10 0 6 5 10 11 10Z" fill="#5fd07e"/><path d="M308 173c0-6 4-9 10-9 0 6-4 9-10 9Z" fill="#c6f36b"/></g>
+ </svg>`}
+function tinaco(){const cT=S.camas.find(x=>x.tipo==='agua');const cap=cT&&cT.capacidad||0;const N=nivelTinaco();const lv=N?N.v:null;
  const t=today();const dias=[...Array(7)].map((_,i)=>{const d=ymd(addD(parse(t),i-6));return{d,l:S.riegos.filter(r=>r.fecha===d).reduce((a,r)=>a+Number(r.litros||0),0)}});
- const tot=dias.reduce((a,x)=>a+x.l,0),prom=tot/7;return{cap,lv,dias,tot,prom,quedan:lv!=null&&cap&&prom>0?lv/100*cap/prom:null}}
+ const tot=dias.reduce((a,x)=>a+x.l,0),prom=tot/7;return{cap,lv,N,dias,tot,prom,quedan:lv!=null&&cap&&prom>0?lv/100*cap/prom:null}}
 function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
  // cada zona: los dibujos de lo que tiene, una gota que se llena y cuándo le toca
  const GOTA='M12 2C12 2 3 13 3 19a9 9 0 0 0 18 0C21 13 12 2 12 2Z';
@@ -40,6 +66,14 @@ function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
   :prox?`<div class="rhero"><div><span>Todo al día · próximo riego</span><b><span class="cap">${esc(relDia(prox.d))}</span> a las ${esc(prox.z.hora)}</b><small>${esc(prox.z.nombre.split('·').pop().trim())} · ${num(prox.z.minutos)} min${prox.z.flujo?' · unos '+num(prox.z.minutos*prox.z.flujo)+' L':''}${hoyN>1?' · hoy riegan '+hoyN+' zonas':''}</small></div>${REGADERA}</div>`
   :`<div class="rhero"><div><span>Riego</span><b>Sin programa</b><small>Toca una zona para ponerle días y hora.</small></div>${REGADERA}</div>`;
  const todosSin=ZS.every(z=>!humZona(z));
+ const N=T.N,lvv=N?N.v:null;const est=lvv==null?['Sin medir','']:lvv>=85?['Lleno','c-water']:lvv>=40?['Bien','c-ok']:lvv>=20?['Bajo','c-warn']:['Muy bajo','c-bad'];
+ const hace=N&&N.f?daysBetween(N.f,today()):null;
+ const regAhora=ZS.some(valveOn);
+ const tqCard=`<div class="tqcard ${lvv!=null&&lvv<20?'mal':lvv!=null&&lvv<40?'bajo':''}">${tinacoSVG(lvv,regAhora)}<div class="tqc-i"><span class="tqc-h">Tinaco${T.cap?' · '+num(T.cap)+' L':''} <span class="chip ${est[1]}">${est[0]}</span></span>
+  <b>${lvv!=null?num(lvv)+'%':'¿Qué nivel tiene?'}</b>
+  <small>${lvv!=null&&T.cap?'Quedan unos '+num(lvv/100*T.cap)+' L':''}${T.quedan!=null?' · alcanza para <strong>'+num(T.quedan)+' días</strong>':''}${lvv==null?'Anótalo a ojo o conecta el sensor de nivel.':''}</small>
+  <small class="tqc-f">${N?(N.vivo?'<span class="pulse on"></span> Sensor en vivo':'Anotado '+(hace===0?'hoy':hace===1?'ayer':'hace '+hace+' días')):'Sin sensor todavía'}</small>
+  ${N&&N.vivo?'':`<label class="tqc-r"><span>Mueve para anotar el nivel</span><input type="range" min="0" max="100" step="5" value="${lvv!=null?lvv:50}" data-nivel-r aria-label="Nivel del tinaco en porcentaje"></label><button type="button" class="go" data-nivel-ok>Guardar nivel</button>`}</div></div>`;
  const mx=Math.max(1,...T.dias.map(x=>x.l));
  const lit=`<div class="lweek">${T.dias.map((x,i)=>{const d=parse(x.d);return `<div title="${fmtD(x.d)}: ${num(x.l)} L"><b>${x.l?num(x.l):''}</b><i style="height:${x.l/mx*100}%" class="${i===6?'hoy':''}"></i><small>${DIAS[d.getDay()].slice(0,2)}</small></div>`}).join('')}</div>`;
  const lv=T.lv;
@@ -49,16 +83,18 @@ function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
   <text x="45" y="62" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="17" fill="#eef5e9">${lv!=null?num(lv)+'%':'?'}</text></svg>`;
  return `<h3>Riego <span class="chip ${HA.ok?'c-ok':''}">${HA.ok?'<span class="pulse on"></span>En vivo':'Llave programada'}</span></h3>
  ${hero}
+ ${tqCard}
  <div class="sec">Tus zonas <span class="sub" style="margin:0;font-weight:500">· ${urge.length?urge.length===1?'1 necesita agua':urge.length+' necesitan agua':'ninguna necesita agua ahora'}</span></div><div class="zcards">${tarjetas}</div>
  ${todosSin?'<p class="sub nota">La gota se llena cuando la zona se riega y se vacía con los días. Con sensores de humedad mostrará qué tan mojada está la tierra.</p>':''}
  <div class="rgrid"><div><div class="sec">Agua esta semana</div>${T.tot?lit+`<div class="lines">${num(T.tot)} L en 7 días · ${num(T.prom)} L por día</div>`:'<div class="lines">Aún no hay riegos anotados esta semana.</div>'}</div>
-  <div class="tnk">${lv!=null?tank:''}<div><b>Tinaco</b><div class="lines">${T.cap?num(T.cap)+' L':'Capacidad sin poner'}${lv!=null&&T.cap?' · quedan '+num(lv/100*T.cap)+' L':''}</div>${T.quedan!=null?`<div class="lines"><b style="color:var(--ink)">${num(T.quedan)} días</b> de agua al ritmo actual</div>`:''}</div></div></div>`}
+  </div>`}
 
 // ===== Modo General: saludo y la lista de lo que toca hoy =====
 // Cada renglón lleva a donde se resuelve (una cama, un modo o la ficha del cultivo).
 function pendientesHoy(){const ZS=zonas(),t=today(),now=new Date(),out=[];
  const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const ll=lluviaPronto();
  ZS.forEach(z=>{const h=humZona(z);if(h&&h.v<(Number(z.umbral)||UMBRAL))out.push({p:0,col:'var(--coral)',t:'Riega '+z.nombre.split('·').pop().trim(),s:'La tierra está en '+num(h.v)+'%',chip:'Seca',cc:'c-bad',a:`data-area="z:${z.n}"`})});
+ {const T=tinaco();if(T.lv!=null&&T.lv<25)out.push({p:0,col:'var(--coral)',t:'El tinaco está bajo',s:'Al '+num(T.lv)+'%'+(T.quedan!=null?' · alcanza para '+num(T.quedan)+' días':''),chip:'Llénalo',cc:'c-bad',a:'data-ir="riego"'})}
  if(ll)out.push({p:1,col:'var(--water)',t:'No riegues '+(ll.i?'mañana':'hoy'),s:'Se espera lluvia'+(ll.mm?' · '+num(ll.mm,1)+' mm':'')+(ll.p?' · '+ll.p+'%':''),chip:'Lluvia',cc:'c-water',a:'data-ir="riego"'});
  const orden={enferma:0,plaga:1,estres:2};
  cb.filter(x=>x.salud&&x.salud!=='sana').sort((a,b)=>orden[a.salud]-orden[b.salud]).forEach(x=>out.push({p:2,col:SAL[x.salud][1],t:'Revisa '+cname(x.cultivo).toLowerCase(),s:x.nombre+(x.nota?' · '+x.nota:''),chip:SAL[x.salud][0],cc:x.salud==='estres'?'c-warn':'c-bad',a:`data-bed="${esc(x.id)}"`}));

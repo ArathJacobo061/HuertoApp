@@ -1125,3 +1125,49 @@ ul.alertas.suave li.a-bad{background:rgba(255,255,255,.04);border-color:var(--am
 /* hueco de abajo a la derecha de la foto: se rellena con una copia de la cama de espinaca */
 .relleno{position:absolute;left:74.46%;top:77.54%;width:16.3%;height:15.17%;background-repeat:no-repeat;background-size:613.5% 659.2%;background-position:88.96% 50.54%;border-radius:4px;pointer-events:none}
 .relleno[hidden]{display:none}
+/* tinaco: un tanque reconocible con su nivel de agua y su nombre */
+.bed.agua .tag{display:none}
+.bed.agua .tint{opacity:.9;border-color:#7cc8ff;border-style:solid;background:rgba(124,200,255,.18)}
+.tq{position:absolute;right:0;bottom:calc(100% + 4px);transform-origin:100% 100%;transform:scale(var(--inv,1));display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px 6px;border-radius:14px;background:rgba(6,20,32,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(124,200,255,.55);box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+.tq svg{width:34px;height:42px}
+.tq b{font:800 12px Manrope,sans-serif;color:#eaf6ff;line-height:1.1}
+.tq small{font-size:10.5px;color:#9fd3ff;font-weight:600}
+.tq.bajo{border-color:var(--coral)}.tq.bajo small{color:var(--coral)}
+.tq::after{content:'';position:absolute;right:14px;bottom:-6px;width:10px;height:10px;background:rgba(6,20,32,.82);border-right:1px solid rgba(124,200,255,.55);border-bottom:1px solid rgba(124,200,255,.55);transform:rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){.tq-ola{animation:tqola 3s linear infinite}@keyframes tqola{to{transform:translateX(28px)}}}
+
+/* ===== Tinaco grande en Riego: animado e interactivo ===== */
+.tqcard{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:center;margin:10px 0 6px;padding:14px;border-radius:20px;background:radial-gradient(120% 140% at 0% 0%,rgba(79,179,255,.16),rgba(255,255,255,.02) 60%);border:1px solid rgba(124,200,255,.3)}
+.tqcard.bajo{border-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+.tqcard.mal{border-color:var(--coral);box-shadow:0 0 0 3px color-mix(in srgb,var(--coral) 18%,transparent)}
+.tqsvg{width:100%;height:auto;max-height:230px;touch-action:none;cursor:ns-resize;user-select:none}
+.tq-agua{transform:translateY(var(--y));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tqcard.moviendo .tq-agua{transition:transform .15s ease-out}
+.tq-flujo{opacity:0}
+.tq-gotas{opacity:0}
+.tqc-i{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tqc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 15px Manrope,sans-serif}
+.tqc-i>b{font:800 34px/1 Manrope,sans-serif;letter-spacing:-.02em}
+.tqc-i>small{font-size:13.5px;color:var(--mute);line-height:1.4}
+.tqc-i>small strong{color:var(--ink)}
+.tqc-f{display:flex;align-items:center;gap:6px;font-size:12px!important}
+.tqc-r{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:12px;color:var(--mute)}
+.tqc-r input{width:100%;accent-color:#4fb3ff;height:28px}
+.tqc-i button{align-self:flex-start;margin-top:2px}
+@media(max-width:560px){.tqcard{grid-template-columns:1fr}.tqsvg{max-height:200px}}
+@media(prefers-reduced-motion:no-preference){
+ .side:not(.quieto) .tq-agua{animation:tqsube 1.6s .2s cubic-bezier(.2,.8,.2,1) backwards}
+ @keyframes tqsube{from{transform:translateY(172px)}}
+ .tq-ola1{animation:tqmar 2.6s linear infinite}.tq-ola2{animation:tqmar 4s linear infinite reverse}
+ @keyframes tqmar{to{transform:translateX(52px)}}
+ .tq-burb circle{animation:tqburb 3.2s ease-in infinite}
+ .tq-burb circle:nth-child(2){animation-delay:.8s}.tq-burb circle:nth-child(3){animation-delay:1.6s}.tq-burb circle:nth-child(4){animation-delay:2.3s}
+ @keyframes tqburb{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-70px);opacity:0}}
+ .tqsvg.fluye .tq-flujo{opacity:1;animation:tqflujo .8s linear infinite}
+ @keyframes tqflujo{to{stroke-dashoffset:-15}}
+ .tqsvg.fluye .tq-gotas{opacity:1}.tqsvg.fluye .tq-gotas path{animation:cae 1.2s ease-in infinite}.tqsvg.fluye .tq-gotas path:nth-child(2){animation-delay:.5s}
+ .tqsvg.fluye .tq-bomba{animation:gira 1s linear infinite;transform-origin:208px 150px}
+ .tq-mata{transform-origin:308px 186px;animation:mece 3s ease-in-out infinite}
+ .tqcard.mal .tq-num{animation:latido 1.4s ease-in-out infinite}
+}
+.tq-agua.fantasma{opacity:.4}
