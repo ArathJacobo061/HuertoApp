@@ -51,9 +51,13 @@ function siembrasIniciales(){if(S.ajustes.some(x=>x.id==='siembras0'))return;
 function arbolesIniciales(){if(S.ajustes.some(x=>x.id==='arboles0'))return;
  [['mango',''],['limon',''],['naranja','verde']].forEach(([id,fr])=>{const c=S.cultivos.find(x=>x.id===id);if(c&&c.arboles==null)put('cultivos',id,{...c,arboles:1,injerto:true,edad:'joven',fruta:fr,frutaDesde:fr?'2026-12-22':'',nota:'Comprados juntos, edad exacta desconocida'})});
  put('ajustes','arboles0',{v:1})}
+// cama del apio en el hueco libre de abajo a la derecha (una sola vez)
+function camaApio(){if(S.ajustes.some(x=>x.id==='camaApio'))return;
+ if(!S.camas.some(b=>b.cultivo==='apio')&&!S.camas.some(b=>b.id==='cU'))put('camas','cU',{nombre:'Cama U',cultivo:'apio',x:0.7446,y:0.7754,w:0.163,h:0.1517});
+ put('ajustes','camaApio',{v:1})}
 let sincronizado=false;
 // Deja exactamente las 19 plantas: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaApio,1700);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});
