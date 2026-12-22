@@ -39,7 +39,7 @@ function torreHTML(t){const {esc,cname}=H();const hs=[];enTorre(t).forEach(l=>{f
   ${libres?`<button type="button" class="go" data-pl-nuevo="torre" data-torre="${esc(t.id)}">+ Poner en la torre</button>`:''}</div></div>`}
 
 function fila(l,i){const {esc,cname}=H();const e=estado(l);const d=dias(l.fecha);
- const btn=e.k==='crece'?'':`<button type="button" class="${e.k==='espera'?'':'go'}" data-pl-brote="${esc(l.id)}">Ya brotó</button>${e.k==='tarde'?`<button type="button" class="x" data-pl-fallo="${esc(l.id)}">No salió</button>`:''}`;
+ const btn=e.k==='crece'?(['esponja','mezcla'].includes(l.donde)?`<button type="button" data-pl-tras="${esc(l.id)}">Trasplantar</button>`:''):`<button type="button" class="${e.k==='espera'?'':'go'}" data-pl-brote="${esc(l.id)}">Ya brotó</button>${e.k==='tarde'?`<button type="button" class="x" data-pl-fallo="${esc(l.id)}">No salió</button>`:''}`;
  return `<div class="lrow st-${e.k}" style="--i:${i}"><button type="button" class="lmain" data-pl-edit="${esc(l.id)}" aria-label="Editar ${esc(cname(l.cultivo))}">
   <span class="pico">${DIB(l.cultivo)}<b class="pbadge">${l.n}</b></span>
   <span class="pnom">${esc(cname(l.cultivo))}<small>${l.donde==='torre'?'En '+esc((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre):DONDE[l.donde]||''} · sembrada el ${fcorta(parse(l.fecha))} (${d===0?'hoy':d===1?'ayer':'hace '+d+' días'})</small>
@@ -64,9 +64,28 @@ function hojaArbol(id){const {S,esc,openSheet,closeSheet,put,flash}=H();const c=
  const f=document.getElementById('fArbol');f.addEventListener('submit',e=>{e.preventDefault();const fr=f.fruta.value;
   put('cultivos',c.id,{...c,arboles:Number(f.arboles.value)||0,edad:f.edad.value,fruta:fr,frutaDesde:fr!==(c.fruta||'')?ymd(hoy0()):(c.frutaDesde||''),injerto:f.injerto.checked,nota:f.nota.value.trim()});closeSheet();flash('Guardado: '+c.nombre)})}
 
+function resumen(L){const {S}=H();const sum=f=>L.filter(f).reduce((a,l)=>a+Number(l.n||0),0);
+ const sem=sum(l=>['esponja','mezcla'].includes(l.donde)),tor=sum(l=>l.donde==='torre'),hue=sum(l=>l.donde==='cama'),arb=S.cultivos.filter(c=>c.tipo==='perenne').reduce((a,c)=>a+(Number(c.arboles)||0),0);
+ const it=[[sem+tor+hue,'plantas','tot'],[sem,'en semillero','sem'],[tor,'en torres','tor'],[hue,'en el huerto','hue'],[arb,arb===1?'árbol':'árboles','arb']].filter(x=>x[0]);
+ return it.length?`<div class="presum">${it.map(([n,t,k])=>`<span class="pr-${k}"><b data-cuenta="${n}">${n}</b>${t}</span>`).join('')}</div>`:''}
+// pasar plantas que ya brotaron a una torre o al huerto (todas o unas cuantas)
+function trasplantar(id){const {S,esc,cname,openSheet,closeSheet,put,del,uid,flash}=H();const l=S.lotes.find(x=>x.id===id);if(!l)return;
+ const T=torres().map(t=>({...t,libres:t.hoyos-enTorre(t).reduce((a,x)=>a+Number(x.n||0),0)}));const t0=T.find(t=>t.libres>0);
+ openSheet(`<form id="fTras"><div class="fc-cab"><span class="pico">${DIB(l.cultivo)}</span><h2>Trasplantar ${esc(cname(l.cultivo)).toLowerCase()}</h2></div>
+  <p class="sub">Tienes ${l.n} ${DONDE[l.donde].toLowerCase()}.</p>
+  <div class="row"><label>¿Cuántas?<input name="n" type="number" min="1" max="${l.n}" inputmode="numeric" required value="${Math.min(l.n,t0?t0.libres:l.n)}"></label>
+  <label>¿A dónde?<select name="a">${T.map(t=>`<option value="torre:${esc(t.id)}" ${t.libres?'':'disabled'}>${esc(t.nombre)} · ${t.libres} libres</option>`).join('')}<option value="cama" ${t0?'':'selected'}>Al huerto (cama)</option></select></label></div>
+  <div class="row" style="margin-top:12px"><button type="button" data-close>Cancelar</button><button class="go">Trasplantar</button></div></form>`);
+ const f=document.getElementById('fTras');
+ f.addEventListener('submit',e=>{e.preventDefault();const n=Math.min(l.n,Number(f.n.value)||0);if(!n)return;const[dn,tid]=f.a.value.split(':');
+  if(dn==='torre'){const t=T.find(x=>x.id===tid);if(n>t.libres){flash('En '+t.nombre+' solo caben '+t.libres+'.');return}}
+  const hoy=ymd(hoy0());put('lotes',uid(),{cultivo:l.cultivo,n,fecha:l.fecha,donde:dn,torre:dn==='torre'?tid:'',brote:l.brote||hoy,trasplante:hoy,ts:Date.now()});
+  if(n>=l.n)del('lotes',l.id);else put('lotes',l.id,{...l,n:l.n-n});
+  closeSheet();flash(n+' '+cname(l.cultivo).toLowerCase()+' '+(dn==='torre'?'a '+T.find(x=>x.id===tid).nombre:'al huerto'));window.FX&&FX.play('ok')})}
+
 function panel(){const L=lotes();const ger=L.filter(l=>estado(l).k!=='crece'),cre=L.filter(l=>estado(l).k==='crece');
  const tarde=ger.filter(l=>estado(l).k==='tarde').length;
- return `<div class="plantas">${torres().map(torreHTML).join('')}
+ return `<div class="plantas">${resumen(L)}${torres().map(torreHTML).join('')}
   ${ger.length?`<div class="sec">Esperando que broten${tarde?` <span class="chip c-warn">${tarde} con retraso</span>`:''}</div><div class="llist">${ger.map(fila).join('')}</div>`:''}
   ${cre.length?`<div class="sec">Creciendo</div><div class="llist">${cre.map((l,i)=>fila(l,i+ger.length)).join('')}</div>`:''}
   ${arboles()}
@@ -110,7 +129,8 @@ function hojaTorre(id){const {S,esc,openSheet,closeSheet,put,flash}=H();const T=
 // para la lista "Hoy" del modo General
 function avisos(){const {cname}=H();return lotes().filter(l=>estado(l).k==='tarde').map(l=>({t:cname(l.cultivo)+' no ha brotado',s:l.n+' '+(DONDE[l.donde]||'').toLowerCase()+' · lleva '+dias(l.fecha)+' días'}))}
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],[data-pl-edit],[data-pl-brote],[data-pl-fallo],[data-pl-torre],[data-pl-arbol]');if(!b)return;const {S,put}=H();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],[data-pl-edit],[data-pl-brote],[data-pl-fallo],[data-pl-torre],[data-pl-arbol],[data-pl-tras]');if(!b)return;const {S,put}=H();
+ if(b.dataset.plTras){trasplantar(b.dataset.plTras);return}
  if(b.dataset.plArbol){hojaArbol(b.dataset.plArbol);return}
  if(b.dataset.plTorre){hojaTorre(b.dataset.plTorre==='nueva'?null:b.dataset.plTorre);return}
  if(b.dataset.plNuevo){hoja(null,b.dataset.plNuevo,b.dataset.torre);return}
@@ -119,5 +139,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],
  if(b.dataset.plBrote){b.disabled=true;window.CELEBRA&&CELEBRA(b);window.FX&&FX.play('ok');setTimeout(()=>put('lotes',l.id,{...l,brote:ymd(hoy0())}),400)}
  else if(confirm('¿Quitar estas '+l.n+' semillas? Puedes volver a sembrar y anotarlo.'))put('lotes',l.id,{...l,fallo:ymd(hoy0())})});
 
-window.PLANTAS={panel,avisos,torres};
+// para la pestaña Cosechar: cada lote que ya brotó, con su fecha de cosecha
+function porCosechar(){return lotes().filter(l=>estado(l).k!=='tarde').map(l=>({id:l.cultivo,n:Number(l.n)||0,donde:estado(l).k!=='crece'?'germinando '+(l.donde==='mezcla'?'en mezcla':'en esponja'):l.donde==='torre'?'en '+((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre):(DONDE[l.donde]||'').toLowerCase(),fecha:addD(parse(l.fecha),ciclo(l.cultivo)),pct:estado(l).pct}))}
+const tiene=id=>H().S.lotes.some(l=>l.cultivo===id);
+window.PLANTAS={panel,avisos,torres,porCosechar,tiene};
 }
