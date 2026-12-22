@@ -2,7 +2,8 @@
 // Con Home Assistant abre la válvula y la cierra sola al terminar (haTrack anota el riego).
 // Sin válvula conectada funciona como cronómetro para regar con la manguera y al terminar anota el riego.
 const zNom=z=>z.nombre.split('·').pop().trim();
-const plantasZona=z=>S.cultivos.filter(c=>c.zona==z.n&&S.camas.some(x=>x.cultivo===c.id));
+// plantas que riega la zona: las que tienen cama, las sembradas fuera de la torre y las que tienen meta
+const plantasZona=z=>S.cultivos.filter(c=>c.zona==z.n&&(S.camas.some(x=>x.cultivo===c.id)||S.lotes.some(l=>l.cultivo===c.id&&!l.fallo&&l.donde!=='torre')||S.metas.some(m=>m.cultivo===c.id&&Number(m.meta)>0)));
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function guardaVivo(){try{VIVO?localStorage.setItem('huerto-regando',JSON.stringify(VIVO)):localStorage.removeItem('huerto-regando')}catch(e){}}
 
