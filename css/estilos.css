@@ -692,3 +692,25 @@ body.grande.consel #side{position:fixed;z-index:7;right:max(3vw,16px);top:84px;w
 .addcam summary::-webkit-details-marker{display:none}
 .addcam[open] summary{margin-bottom:12px}
 .kv .link{display:block;padding:0;min-height:0;text-align:left;font-size:13px;margin-top:2px}
+/* ===== Encabezado renovado ===== */
+.logo{gap:11px;color:var(--ink);text-decoration:none;flex:none}
+.logo .marca{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;background:linear-gradient(150deg,#e2ff8a 0%,#9be36f 48%,#3fbf6a 100%);box-shadow:0 8px 22px rgba(120,220,100,.28),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12);transition:transform .2s}
+.logo:hover .marca{transform:rotate(-6deg) scale(1.05)}
+.logo .marca svg{width:27px;height:27px}
+.logo .nom{display:flex;flex-direction:column;line-height:1}
+.logo .nom b{font:800 19px Manrope,sans-serif;letter-spacing:-.025em}
+.logo .nom small{font-size:12px;font-weight:500;color:var(--mute);margin-top:4px;white-space:nowrap}
+.tabs{background:rgba(255,255,255,.04)}
+.tabs a{transition:background .2s,color .2s}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{background:rgba(255,255,255,.13);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.bar{column-gap:14px}
+@media(max-width:640px){
+ .logo .marca{width:36px;height:36px;border-radius:12px}
+ .logo .marca svg{width:21px;height:21px}
+ .logo .nom b{font-size:17px}
+ .logo .nom small{font-size:11px}
+ .logo .nom .dia{display:none}
+ .bar .tabs a{padding:7px 13px}
+}
+@media(max-width:340px){.logo .nom small{display:none}}

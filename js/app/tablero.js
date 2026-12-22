@@ -10,6 +10,7 @@ function render(){
  const t=today(),now=new Date(),SN=sens(),ZS=zonas();
  renderPhoto();
  $('fecha').textContent=DIASL[now.getDay()]+' '+now.getDate()+' de '+MESL[now.getMonth()];
+ {const D=window.CLIMA&&window.CLIMA.datos();$('logoSub').innerHTML=esc(LUGAR.nombre)+(D?' · '+num(D.now)+'°':'')+'<span class="dia"> · '+DIASL[now.getDay()].toLowerCase()+' '+now.getDate()+'</span>'}
  const h=now.getHours();$('saludo').textContent=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
  const liveChip='<span class="chip c-ok"><span class="pulse on"></span>En vivo</span>';
  // métricas
