@@ -160,19 +160,20 @@ function verDetalle(id){const {S,openSheet}=H();const m=S.metas.find(x=>x.id===i
 
 function panel(ids){if(!H())return'';const {S,esc,cname}=H();
  const t=new Date();const uno=ids&&ids.length===1;
- const head=r=>uno?'':`<h3><span>Producción de ${MESL[t.getMonth()]}${r?` <span class="chip">${r}</span>`:''}</span>${ids?'':META(VISTA)}</h3>`;
+ const head=r=>uno?'':`<h3><span>Producción de ${MESL[t.getMonth()]}${r?` <span class="chip">${r}</span>`:''}</span></h3>`;
  const ms=lista(ids);
  // el ciclo: 1 sembrar → 2 mis plantas → 3 cosechar; Metas guía todo (botón aparte)
  const SEG=v=>{const P=window.PLANTAS;const c0=calendario(ms,3).filter(x=>x.s.length)[0];const sn=c0?c0.s.reduce((a,y)=>a+y.n,0):0;
   const L=(S.lotes||[]).filter(l=>!l.fallo),pl=L.reduce((a,l)=>a+Number(l.n||0),0);const {listo,viene}=porCosechar();const v0=viene.find(x=>x.fecha);
   const dsem=d=>{const n=Math.round((d-hoy0())/DIA);return n<=1?(n<=0?'hoy':'mañana'):n<7?'el '+DSEM[d.getDay()]:n<45?'en '+Math.round(n/7)+' sem':'en '+Math.round(n/30.4)+' meses'};
-  const st=[['semana','🌱','Sembrar',c0?sn+' '+dsem(c0.d):'nada pendiente'],['plantas','🪴','Mis plantas',pl?pl+' creciendo':'anota tus siembras'],['cosechar','🧺','Cosechar',listo.length?listo.length+' listas':v0?'próxima '+dsem(v0.fecha):'aún nada']];
-  return `<nav class="pflujo" role="tablist">${st.map(([k,ic,t,sub],i)=>`<button type="button" role="tab" data-pv="${k}" aria-selected="${v===k}" class="${k==='cosechar'&&listo.length?'hay':''}"><i>${ic}</i><span><b><em>${i+1}</em> ${t}</b><small>${sub}</small></span></button>`).join('')}</nav>`};
+  const SP=window.SEMBRAR?S.cultivos.filter(c=>c.tipo!=='perenne').map(c=>SEMBRAR.plan(c)).filter(p=>p.k==='ya'):[];const sn2=SP.reduce((a,p)=>a+p.n,0);
+  const st=[['semana','🌱','Sembrar',sn2?sn2+' esta semana':'ver qué toca'],['plantas','🪴','Mis plantas',pl?pl+' creciendo':'anota tus siembras'],['cosechar','🧺','Cosecha',listo.length?listo.length+' listas':v0?'próxima '+dsem(v0.fecha):'y metas']];
+  return `<nav class="pflujo" role="tablist">${st.map(([k,ic,t,sub],i)=>`<button type="button" role="tab" data-pv="${k}" aria-selected="${v===k||(k==='cosechar'&&v==='cultivos')}" class="${k==='cosechar'&&listo.length?'hay':''}"><i>${ic}</i><span><b><em>${i+1}</em> ${t}</b><small>${sub}</small></span></button>`).join('')}</nav>`};
  const META=v=>`<button type="button" class="pmeta ${v==='cultivos'?'on':''}" data-pv="cultivos" aria-pressed="${v==='cultivos'}">🎯 Metas</button>`;
  const sig=(k,t)=>`<button type="button" class="psig" data-pv="${k}">${t} <span aria-hidden="true">→</span></button>`;
  if(!ids&&VISTA==='plantas'&&window.PLANTAS)return head('')+SEG('plantas')+window.PLANTAS.panel()+sig('cosechar','¿Qué está por cosecharse?');
- if(!ids&&VISTA==='cosechar')return head('')+SEG('cosechar')+cosecharPanel()+sig('semana','Para seguir cosechando, mira qué sembrar');
- if(!ids&&VISTA==='semana')return head('')+SEG('semana')+sembrarPanel(ms)+sig('plantas','Lo que siembras aparece en Mis plantas');
+ if(!ids&&(VISTA==='cosechar'||VISTA==='cultivos'))return head('')+SEG('cosechar')+cosechaPanel(ms)+sig('semana','Para seguir cosechando, mira qué sembrar');
+ if(!ids&&VISTA==='semana')return head('')+SEG('semana')+(window.SEMBRAR?SEMBRAR.panel():sembrarPanel(ms))+sig('plantas','Lo que siembras aparece en Mis plantas');
  if(!ms.length){if(uno)return `<p class="sub" style="margin:0 0 12px">${esc(cname(ids[0]))} todavía no tiene meta de producción.</p><div class="opts"><button class="go" type="button" data-nueva="${esc(ids[0])}">Poner meta</button></div>`;if(ids)return head('')+'<p class="sub">Ningún cultivo de aquí tiene meta todavía.</p><div class="opts"><button type="button" data-nueva>+ Meta</button></div>';
   return head('')+SEG('cultivos')+`<div class="pvacio"><div class="dibs">${['tomate','zanahoria','lechuga','fresa','mango'].map((k,i)=>`<span style="--i:${i}">${DIB(k)}</span>`).join('')}</div><b>¿Cuánto quieres cosechar al mes?</b><p class="sub">Elige una meta y la app te dice qué sembrar y cuándo, cada semana.</p><div class="opts"><button class="go" type="button" data-sug>Usar metas para una familia de 4</button><button type="button" data-nueva>Elegir yo</button></div></div>`}
  if(uno){const {m,r}=ms[0];return detalle(m,r,true)}
@@ -222,6 +223,29 @@ function cosecharPanel(){const {S,esc,cname,num}=H();const {listo,viene}=porCose
   ${listo.length?`<div class="pdia"><div class="pgrupo">${rows}</div></div>`:`<div class="pdia cnada">${ESCENA}<div><b>Todavía nada listo</b><span class="sub">${viene[0]&&viene[0].fecha?'Lo primero: '+esc(cname(viene[0].id).toLowerCase())+' '+sem(viene[0].fecha)+'.':'Anota lo que siembras en Mis plantas y aquí verás cuándo cosechar.'}</span></div></div>`}
   ${prox?`<div class="sec">Lo que viene</div><ul class="cprox">${prox}</ul>`:''}
   ${ult.length?`<div class="sec">Lo último que cosechaste</div><ul class="cult">${ult.map(k=>`<li><span class="pico">${DIB(k.cultivo)}</span>${esc(cname(k.cultivo))}<b>${k.unidad&&k.unidad!=='kg'?num(k.cant)+' '+(UNI[k.unidad]||k.unidad):num(k.kg,1)+' kg'}</b><small>${parse(k.fecha).getDate()} ${MESL[parse(k.fecha).getMonth()].slice(0,3)}</small></li>`).join('')}</ul>`:''}`}
+// ---- ③ Cosecha y metas: lo listo, un calendario de lo que viene por mes y tus metas con sus barras ----
+let MESSEL=null;
+const MESN={ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,oct:9,nov:10,dic:11};
+function calCosecha(){const {S}=H();const {listo,viene}=porCosechar();const h=hoy0();const k0=h.getFullYear()*12+h.getMonth();
+ const M=[...Array(6)].map((_,i)=>{const d=new Date(h.getFullYear(),h.getMonth()+i,1);return{i,m:d.getMonth(),k:k0+i,it:new Map()}});
+ const add=(k,x,desde)=>{const mm=M.find(y=>y.k===k);if(!mm)return;const o=mm.it.get(x.id)||{id:x.id,n:0,desde,arbol:x.arbol};o.n+=x.n||0;if(desde&&(!o.desde||desde<o.desde))o.desde=desde;mm.it.set(x.id,o)};
+ [...listo,...viene].forEach(x=>{const c=S.cultivos.find(y=>y.id===x.id);if(!c)return;
+  if(x.arbol){const t=(c.temporada||'').toLowerCase().match(/(\w{3}) a (\w{3})/);const a=t?MESN[t[1]]:null,b=t?MESN[t[2]]:null;
+   M.forEach(mm=>{const todo=/todo/.test((c.temporada||'').toLowerCase());const ok=x.fruta==='madura'?mm.i===0:todo?mm.i<3:a!=null&&(a<=b?mm.m>=a&&mm.m<=b:mm.m>=a||mm.m<=b);if(ok)add(mm.k,{...x,n:0},null)});return}
+  if(!x.fecha)return;const p=perfil(c);const fin=p.t==='continua'?addD(x.fecha,(Number(p.sem)||6)*7):addD(x.fecha,14);
+  for(let d=new Date(x.fecha.getFullYear(),x.fecha.getMonth(),1);d<=fin;d=new Date(d.getFullYear(),d.getMonth()+1,1))add(d.getFullYear()*12+d.getMonth(),x,x.fecha<h?h:x.fecha)});
+ return M}
+function cosechaPanel(ms){const {S,esc,cname,num}=H();const {listo}=porCosechar();const mes=ymd(new Date()).slice(0,7);
+ const cm=S.cosechas.filter(k=>(k.fecha||'').startsWith(mes));const kg=cm.reduce((a,k)=>a+Number(k.kg||0),0);const pz=cm.filter(k=>k.unidad&&k.unidad!=='kg').reduce((a,k)=>a+Number(k.cant||0),0);
+ const M=calCosecha();if(MESSEL==null||!M[MESSEL])MESSEL=(M.find(m=>m.it.size)||M[0]).i;const sel=M[MESSEL];
+ const cab=`<div class="ccab"><div><span>Cosechado en ${MESL[new Date().getMonth()]}</span><b>${kg?`<em data-cuenta="${Math.round(kg*10)/10}">${num(kg,1)}</em> kg`:''}${kg&&pz?' · ':''}${pz?`<em data-cuenta="${pz}">${num(pz)}</em> piezas`:''}${!kg&&!pz?'Nada aún':''}</b></div><button type="button" class="go" data-cosechar="">+ Anotar cosecha</button></div>`;
+ const lst=listo.length?`<div class="clisto"><div class="cl-t">✨ Listo para cosechar</div><div class="cl-row">${listo.map((x,i)=>`<button type="button" data-cosechar="${esc(x.id)}" style="--i:${i}"><i>${DIB(x.id)}</i><span>${esc(cname(x.id))}<small>${esc((x.n?x.n+' ':'')+x.donde)}</small></span><b>+</b></button>`).join('')}</div></div>`:'';
+ const cal=`<div class="sec">Tu calendario de cosechas</div><div class="ccal" role="tablist">${M.map(m=>{const ids=[...m.it.keys()];return `<button type="button" role="tab" data-cmes="${m.i}" aria-selected="${m.i===MESSEL}" class="${ids.length?'':'vacio'}" style="--i:${m.i}"><b>${MESL[m.m].slice(0,3)}</b><span class="cc-ic">${ids.slice(0,4).map((id,j)=>`<i style="--j:${j}">${DIB(id)}</i>`).join('')}${ids.length>4?`<em>+${ids.length-4}</em>`:''}</span>${ids.length?'':'<small>nada</small>'}</button>`}).join('')}</div>
+  <div class="cdet">${sel.it.size?[...sel.it.values()].sort((a,b)=>(a.desde||0)-(b.desde||0)).map((o,i)=>{const u=(S.metas.find(m=>m.cultivo===o.id)||{}).u;return `<div class="cd-row" style="--i:${i}"><span class="pico">${DIB(o.id)}</span><span class="pnom">${esc(cname(o.id))}<small>${o.arbol?'temporada de fruta':o.n?o.n+(o.n===1?' planta':' plantas')+' dando cosecha':''}</small></span><span class="cuando">${o.desde&&o.desde>hoy0()&&o.desde.getFullYear()*12+o.desde.getMonth()===sel.k?`<b>desde el ${o.desde.getDate()}</b><small>${MESL[o.desde.getMonth()].slice(0,3)}</small>`:'<b>todo el mes</b>'}</span></div>`}).join(''):`<p class="sub" style="margin:6px 2px">En ${MESL[sel.m]} no hay cosecha a la vista. Siembra en el paso ① para llenar este mes.</p>`}</div>`;
+ const metas=ms.length?`<div class="sec">Tus metas del mes <button type="button" class="x" data-nueva style="margin-left:auto">+ Meta</button></div>${cultivos(ms)}`
+  :`<div class="sec">Tus metas</div><div class="pvacio"><div class="dibs">${['tomate','lechuga','fresa'].map((k,i)=>`<span style="--i:${i}">${DIB(k)}</span>`).join('')}</div><b>¿Cuánto quieres cosechar al mes?</b><p class="sub">Con una meta te digo cuánto sembrar y ves tu avance con barras.</p><div class="opts"><button class="go" type="button" data-sug>Usar metas para una familia de 4</button><button type="button" data-nueva>Elegir yo</button></div></div>`;
+ return cab+lst+cal+metas}
+
 // hoja de cosecha para cualquier cultivo (sin necesitar meta)
 function cosechar(id){const {S,esc,cname,put,uid,openSheet,closeSheet,flash}=H();const cs=S.cultivos.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
  const uDe=cid=>{const m=S.metas.find(x=>x.cultivo===cid);if(m&&m.u)return m.u;const c=S.cultivos.find(x=>x.id===cid);return c?perfil(c).u||'kg':'kg'};
@@ -420,6 +444,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.metas-p button'
  if(b.hasAttribute('data-cerrar')){H().closeSheet();return}
  if(b.hasAttribute('data-yasembrado')){yaSembrado();return}
  if(b.hasAttribute('data-cosechar')){cosechar(b.dataset.cosechar||null);return}
+ if(b.dataset.cmes!=null){MESSEL=Number(b.dataset.cmes);window.FX&&FX.play('tic');H().render();return}
  if(b.dataset.quick){b.disabled=true;b.textContent=b.classList.contains('sok')?'✓':'✓ Anotado';const fr=b.closest('.srow');if(fr)fr.classList.add('hecho');window.CELEBRA&&CELEBRA(b);window.FX&&FX.play('ok');setTimeout(()=>rapido(b.dataset.quick,Number(b.dataset.n)),450);return}
  if(b.hasAttribute('data-sug'))sugeridas();else if(b.hasAttribute('data-nueva'))hoja(null,b.dataset.nueva||null);
  else if(b.dataset.edit)hoja(b.dataset.edit);else if(b.dataset.cos)cosecha(b.dataset.cos);else if(b.dataset.sembre)sembre(b.dataset.sembre,!!b.dataset.ya);

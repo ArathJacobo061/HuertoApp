@@ -19,7 +19,14 @@ const SON={
  abrir:()=>nota(620,{a:820,dur:.14,vol:.05}),
  cerrar:()=>nota(700,{a:480,dur:.14,vol:.045}),
  ok:()=>{[659,784,1047].forEach((f,i)=>nota(f,{t:i*.07,dur:.25,vol:.055}))},
- tic:()=>nota(1400,{dur:.05,vol:.025,tipo:'triangle'})};
+ tic:()=>nota(1400,{dur:.05,vol:.025,tipo:'triangle'}),
+ // inventario: elegir, examinar, colocar, no se puede, cosechar, sembrar
+ sel:()=>{nota(1175,{dur:.06,vol:.04,tipo:'square'});nota(1568,{t:.05,dur:.08,vol:.03,tipo:'square'})},
+ pop:()=>nota(380,{a:900,dur:.09,vol:.06}),
+ colocar:()=>{nota(220,{a:140,dur:.12,vol:.09,tipo:'triangle'});nota(880,{t:.08,dur:.16,vol:.045});nota(1320,{t:.14,dur:.2,vol:.035})},
+ nope:()=>{nota(196,{dur:.12,vol:.05,tipo:'square'});nota(185,{t:.1,dur:.14,vol:.05,tipo:'square'})},
+ cosecha:()=>{[988,1319].forEach((f,i)=>nota(f,{t:i*.08,dur:.22,vol:.05,tipo:'triangle'}))},
+ sembrar:()=>{nota(330,{a:520,dur:.18,vol:.06});nota(660,{t:.12,dur:.2,vol:.04})}};
 const play=k=>{try{SON[k]&&SON[k]()}catch(e){}};
 window.FX={play,modo:(m,alertas)=>{play(m);if(alertas)play('alerta')}};
 
