@@ -78,7 +78,9 @@ let WX=null,wxErr='';const HA={ws:null,st:{},ok:false,msg:'Sin configurar',id:1,
 function haNum(id){const s=id&&HA.st[id];if(!s)return null;const v=parseFloat(s.state);return isFinite(v)?v:null}
 // sirve para switch.* (on/off) y para valve.* (open/closed)
 const abierta=s=>s==='on'||s==='open'||s==='opening';
-const valveOn=z=>!!(HA.ok&&z.haV&&HA.st[z.haV]&&abierta(HA.st[z.haV].state));
+// riego en curso lanzado desde la app (regar.js); sobrevive a recargar la página
+let VIVO=null;try{VIVO=JSON.parse(localStorage.getItem('huerto-regando'))}catch(e){}
+const valveOn=z=>!!((VIVO&&VIVO.n==z.n)||HA.ok&&z.haV&&HA.st[z.haV]&&abierta(HA.st[z.haV].state));
 const WMO={0:'Despejado',1:'Casi despejado',2:'Parcialmente nublado',3:'Nublado',45:'Niebla',48:'Niebla',51:'Llovizna',53:'Llovizna',55:'Llovizna',61:'Lluvia ligera',63:'Lluvia',65:'Lluvia fuerte',80:'Chubascos',81:'Chubascos',82:'Chubascos fuertes',95:'Tormenta',96:'Tormenta',99:'Tormenta'};
 async function clima(){
  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LUGAR.lat}&longitude=${LUGAR.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,cloud_cover,uv_index,apparent_temperature&daily=precipitation_probability_max,precipitation_sum,et0_fao_evapotranspiration,temperature_2m_max,temperature_2m_min,uv_index_max,weather_code,sunshine_duration&timezone=auto&forecast_days=5`);

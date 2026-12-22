@@ -864,3 +864,63 @@ body.grande.consel #side{position:fixed;z-index:7;right:max(3vw,16px);top:84px;w
  .zcard:hover .zc-dibs .dib{animation:bob .7s ease-in-out}
  .zcard.on .gnivel{animation:llena 1.6s ease-in-out infinite alternate}
 }
+
+/* ===== Riego v2: zonas numeradas, qué plantas riega cada una y regar en vivo ===== */
+.zcards{grid-template-columns:1fr}
+.zcard{position:relative;border-top-width:1px;border-left:4px solid var(--zc)}
+.zcard.ok{opacity:.92}
+.zcard.sed{border-color:var(--amber);border-left-color:var(--zc);background:color-mix(in srgb,var(--amber) 9%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--amber) 25%,transparent)}
+.zc-urge{align-self:flex-start;font:800 11px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1b1200;background:var(--amber);border-radius:99px;padding:3px 9px;margin-bottom:4px}
+.zc-head{display:flex;align-items:center;gap:10px}
+.znum{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--zc);color:#0b1a0e;font:800 18px Manrope,sans-serif}
+.zc-head .zc-n{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:17px;line-height:1.15}
+.zc-head .zc-n small{font:500 12.5px Inter,system-ui,sans-serif;color:var(--mute)}
+.zc-head .zc-n em{font-style:normal;font-weight:700}
+em.c-bad{color:var(--coral)}em.c-warn{color:var(--amber)}em.c-water{color:var(--water)}
+.zplantas{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
+.zplantas span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 3px;border-radius:99px;background:rgba(255,255,255,.06);font-size:12.5px;font-weight:500}
+.zplantas span .dib{width:20px;height:20px}
+.zc-a{margin-top:2px}.zc-a b{font-weight:700}
+.zc-acc{display:flex;gap:8px;padding:0 12px 12px}
+.zc-acc button{min-height:40px}
+.zc-acc [data-regar]{flex:1}
+.zc-stop{background:var(--coral);color:#250800;border-color:transparent;font-weight:700}
+.zc-prog{display:block;height:6px;border-radius:99px;background:rgba(124,200,255,.15);overflow:hidden;margin-top:6px}
+.zc-prog i{display:block;height:100%;width:calc(var(--p,0) * 1%);background:var(--water);border-radius:inherit;transition:width 1s linear}
+.rhero.sed{background:linear-gradient(135deg,color-mix(in srgb,var(--amber) 22%,transparent),rgba(242,184,75,.04));border-color:color-mix(in srgb,var(--amber) 55%,transparent)}
+.rhero.sed>div>span{color:var(--amber)}
+.rhero button{margin-top:10px;min-height:42px;align-self:flex-start}
+.rhero.vivo .rh-t{font-variant-numeric:tabular-nums;color:var(--water)}
+.rhero.vivo .zc-stop{margin-left:0}
+.rhero>div{display:flex;flex-direction:column;min-width:0}
+/* número de zona en la etiqueta de cada cama (modo Riego) */
+.bed .tag i.zn{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;font:800 10.5px Manrope,sans-serif;font-style:normal;color:#0b1a0e}
+/* hoja de regar */
+.rs-cab{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.rs-cab small{color:var(--mute);font-weight:600}
+.rs-cab h2{margin:0}
+.regsheet .znum{width:44px;height:44px;font-size:22px;border-radius:14px}
+.rmin{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.rmin input{position:absolute;opacity:0}
+.rmin span{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.04);cursor:pointer;font-size:13px}
+.rmin b{font:800 22px Manrope,sans-serif}
+.rmin small{font-size:10.5px;color:var(--mute)}
+.rmin input:checked+span{border-color:var(--water);background:color-mix(in srgb,var(--water) 18%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--water) 35%,transparent)}
+.rmin input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.rs-go{flex:1;background:var(--water)!important;color:#04213a!important;font-weight:800}
+@media(prefers-reduced-motion:no-preference){
+ .zcard.sed .znum{animation:latido 1.8s ease-in-out infinite}
+ @keyframes latido{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--amber) 60%,transparent)}60%{box-shadow:0 0 0 8px transparent}}
+ .zcard.on .zc-prog i{background-image:linear-gradient(90deg,var(--water),#c9ecff,var(--water));background-size:200% 100%;animation:fluye 1.2s linear infinite}
+ @keyframes fluye{to{background-position:-200% 0}}
+}
+.zc-head .zc-n em{background:none;padding:0;border:0}
+.zc-acc [data-regar]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.zc-r{background:color-mix(in srgb,var(--water) 12%,transparent);color:var(--water);border-color:color-mix(in srgb,var(--water) 35%,transparent);font-weight:700}
+.zc-r:hover{background:color-mix(in srgb,var(--water) 22%,transparent)}
+.zc-acc .x{border:1px solid var(--edge);border-radius:12px;padding:0 14px}
+.rhero.vivo .rh-t{display:block;font:800 46px/1 Manrope,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+.rhero.vivo .zc-prog{height:8px;margin:8px 0 0}
+.zc-h{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}
+.zc-acc [data-regar]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:640px){.zc-h span{display:none}.zc-h{padding:0 12px!important}}
