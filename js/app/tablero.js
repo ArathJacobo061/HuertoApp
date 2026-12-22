@@ -87,7 +87,7 @@ function render(){
  $('verTodo').textContent=verTodo?'Ver menos':'Ver todo ('+feed.length+')';
 
  const ej=S.riegos.concat(S.cosechas,S.bitacora,S.tareas).some(x=>x.ejemplo);
- $('estTxt').textContent=local?'Guardando solo en este navegador':db?'Guardado en la nube':'Cargando datos…';
+ $('estTxt').textContent=local?'Guardando solo en este navegador':db?'Guardado en la nube':'Cargando datos…';$('cfgBtn').title='Conexiones y ajustes · '+$('estTxt').textContent;
  if(ej&&!$('limpiar')){const b=document.createElement('button');b.id='limpiar';b.className='glass pill';b.textContent='Borrar datos de ejemplo';b.onclick=()=>{['riegos','cosechas','bitacora','tareas'].forEach(c=>S[c].filter(x=>x.ejemplo).forEach(x=>del(c,x.id)));b.remove()};$('estado').append(b)}
  window.V3D&&window.V3D.refresh();
 }

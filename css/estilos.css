@@ -606,3 +606,16 @@ body.fullmode.consel #side{position:fixed;z-index:9;right:20px;top:20px;bottom:2
 .zlink{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:2px 6px 2px 0;border:0;background:none;color:var(--ink);font-size:15px;border-radius:8px}
 .zlink em{font-style:normal;color:var(--mute);transition:transform .2s,color .2s}
 .zlink:hover em{color:var(--ink);transform:translateX(3px)}
+/* los modos van en el encabezado, junto a las pestañas (solo en el Tablero) */
+.bar .seg.modo{margin:0;flex:none}
+body:not(:has(#t-tablero.on)) .bar .seg.modo{display:none}
+#t-tablero .hero>.wrap{padding-top:2px}
+@media(max-width:1500px){#estTxt{display:none}}
+@media(max-width:1180px){.bar .seg.modo{order:4;width:100%}.bar .seg.modo button{flex:1;justify-content:center}}
+@media(max-width:640px){.bar .seg.modo{order:4}}
+/* botones sobre la foto: sin partirse en dos renglones; pantalla completa como ícono */
+.vtools .pill{white-space:nowrap}
+.vtools .pill.ico{width:34px;padding:0;display:inline-grid;place-items:center}
+.vtools .pill.ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* el saludo ya sale en el panel General: arriba de la foto no se repite */
+#t-tablero .hello{display:none}

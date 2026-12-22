@@ -107,7 +107,7 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
   if(on&&de.requestFullscreen&&!document.fullscreenElement){try{await de.requestFullscreen({navigationUI:'hide'});await cuadro()}catch(e){}}
   const a=v.getBoundingClientRect();
   v.getAnimations().forEach(x=>x.cancel());v.classList.toggle('full',on);document.body.classList.toggle('fullmode',on);fondo.classList.toggle('on',on);
-  $('zFull').textContent=on?'Salir':'Pantalla completa';$('zFull').setAttribute('aria-pressed',on);
+  const zf=$('zFull');zf.innerHTML=on?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';zf.title=on?'Salir de pantalla completa':'Pantalla completa';zf.setAttribute('aria-label',zf.title);zf.setAttribute('aria-pressed',on);
   if(!on&&document.fullscreenElement){try{await document.exitFullscreen();await cuadro()}catch(e){}}
   const b=v.getBoundingClientRect();window.FX&&window.FX.play&&window.FX.play('abrir');
   if(sinMov.matches||!v.animate||!b.width)return;
