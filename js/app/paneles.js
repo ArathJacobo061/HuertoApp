@@ -40,7 +40,7 @@ function pendientesHoy(){const ZS=zonas(),t=today(),now=new Date(),out=[];
  S.tareas.filter(x=>!x.hecha&&x.vence&&x.vence<=t).forEach(x=>out.push({p:3,col:'var(--amber)',t:x.texto,s:x.vence<t?'Era para el '+fmtD(x.vence):'Para hoy',chip:'Tarea',cc:'c-warn',a:''}));
  // cosechas: una línea por cultivo listo o en temporada
  const listos={};cb.forEach(x=>{const c=cropOf(x);if(!c)return;const k=cropState(c,false);if(k.st==='lime')(listos[c.id]=listos[c.id]||{c,k,bs:[]}).bs.push(x)});
- Object.values(listos).forEach(({c,k,bs})=>out.push({p:4,col:'var(--lime)',t:(k.info==='Lista'?'Cosecha ':'')+c.nombre+(k.info==='Lista'?'':' en temporada'),s:bs.map(x=>x.nombre).join(', '),chip:k.info==='Lista'?'Lista':'Temporada',cc:'c-ok',a:`data-bed="${esc(bs[0].id)}"`}));
+ Object.values(listos).forEach(({c,k,bs})=>out.push({p:4,ic:c.id,col:'var(--lime)',t:(k.info==='Lista'?'Cosecha ':'')+c.nombre+(k.info==='Lista'?'':' en temporada'),s:bs.map(x=>x.nombre).join(', '),chip:k.info==='Lista'?'Lista':'Temporada',cc:'c-ok',a:`data-bed="${esc(bs[0].id)}"`}));
  const al=window.METAS?window.METAS.primera():null;if(al)out.push({p:5,col:'var(--m-produccion)',t:al,s:'Producción del mes',chip:'Meta',cc:'',a:'data-ir="produccion"'});
  // riegos que hace la llave hoy (se anotan solos)
  const hoyR=ZS.filter(z=>(z.dias||[]).includes(now.getDay()));
@@ -51,7 +51,7 @@ function pendientesHoy(){const ZS=zonas(),t=today(),now=new Date(),out=[];
  return out.sort((a,b)=>a.p-b.p)}
 function generalTop(){const h=new Date().getHours();const sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
  const D=window.CLIMA?window.CLIMA.datos():null;const P=pendientesHoy();const urg=P.filter(x=>x.p<4).length;
- const fila=x=>`<button type="button" ${x.a}><span><span class="zdot" style="background:${x.col}"></span>${esc(x.t)} <span class="lines">${esc(x.s)}</span></span><span class="chip ${x.cc}">${esc(x.chip)}</span></button>`;
+ const fila=x=>`<button type="button" ${x.a}><span>${x.ic&&window.DIBUJO?`<span class="hoy-i">${DIBUJO(x.ic)}</span>`:`<span class="zdot" style="background:${x.col}"></span>`}${esc(x.t)} <span class="lines">${esc(x.s)}</span></span><span class="chip ${x.cc}">${esc(x.chip)}</span></button>`;
  return `<div class="saludo"><b>${sal}</b>${D?` · ${num(D.now)}°${D.vivo&&D.code!=null?' y '+(WMO[D.code]||'').toLowerCase():''}`:''}</div>
  <h3 class="hoyT">Hoy <span class="chip ${urg?'c-warn':'c-ok'}">${urg?urg+(urg===1?' pendiente':' pendientes'):'todo en orden'}</span></h3>
  <div class="blist hoy">${P.map(fila).join('')||'<p class="empty">Nada pendiente hoy. Disfruta tu huerto.</p>'}</div>`}
@@ -99,7 +99,7 @@ function renderSide(){const sd=$('side');if(sd.contains(document.activeElement)&
  if(PROD()&&!(b&&isArea(b))){const M=window.METAS;
   if(b){const I=bedInfo(b);sd.innerHTML=`<h3><span><span class="zdot" style="background:${I.col}"></span>${esc(b.nombre)}</span><button class="x" type="button" data-area="all">Cerrar</button></h3><h2 style="font-size:30px;line-height:1.05;margin-bottom:10px">${esc(I.c?I.c.nombre:'Sin cultivo')}</h2>`+(I.c?`<div class="metas-p">${M.panel([I.c.id])}</div>`:'<p class="sub">Asigna un cultivo a esta cama en modo Estado para ponerle meta.</p>');return}
   if(FOCUS){const ids=[...new Set(S.camas.filter(x=>FOCUS.includes(x.id)).map(x=>x.cultivo).filter(Boolean))];sd.innerHTML=`<div class="metas-p">${M.panel(ids)}</div><div class="opts"><button type="button" data-area="all">Ver todo el huerto</button></div>`;return}
-  sd.innerHTML=`<div class="metas-p">${M.panel(null)}</div>`;mover('cKg',sd);return}
+  sd.innerHTML=`<div class="metas-p">${M.panel(null)}</div>`;mover('cKg',sd);if(!sd.classList.contains('quieto'))window.CUENTA&&CUENTA(sd);return}
  if(!b&&FOCUS){const t=CHIP.slice(0,1),id=CHIP.slice(2);const bs=S.camas.filter(x=>FOCUS.includes(x.id));const z=t==='z'?zona(id):null;const c=t==='c'?S.cultivos.find(x=>x.id===id):null;
   const zs=z?zoneState(z):null;const hv=z?haNum(z.haH):null;const nx=z?proxRiegos(z,8)[0]:null;const k=c?cropState(c,false):null;
   sd.innerHTML=`<h3><span>${z?'Zona de riego':'Cultivo'} · ${bs.length} camas</span><button class="x" type="button" data-area="all">Cerrar</button></h3><h2 style="font-size:30px;line-height:1.05;margin-bottom:12px">${esc(z?z.nombre:c?c.nombre:'')}</h2>

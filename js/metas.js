@@ -111,19 +111,24 @@ const ST={lime:['Meta cumplida','c-lime'],ok:['Vas al ritmo','c-ok'],warn:['Vas 
 // Dos vistas, una pregunta cada una: "Esta semana" (¿qué hago?) y "Mis cultivos" (¿cómo voy?).
 // El detalle de cada cultivo se abre aparte, para que el panel no se amontone.
 let VISTA=(()=>{try{return localStorage.getItem('huerto-pvista')||'semana'}catch(e){return 'semana'}})();
-const COLST={lime:'var(--lime)',ok:'var(--leaf)',warn:'var(--amber)',off:'rgba(255,255,255,.35)'};
+const COLST={lime:'var(--lime)',ok:'var(--leaf)',warn:'var(--amber)',off:'rgba(255,255,255,.35)',grow:'var(--leaf)'};
+// estado amable: no regañar a lo que apenas empieza o está creciendo
+function estado(m,r){if(!r.cos&&!siembras(m).length&&!H().S.cosechas.some(k=>k.cultivo===m.cultivo))return['Por empezar','','off'];
+ if(!r.arbol&&!r.cos&&siembras(m).length){const ciclo=Number(m.ciclo)||60,h=hoy0();if(siembras(m).every(x=>addD(parse(x.fecha),ciclo)>h)){const pr=siembras(m).map(x=>addD(parse(x.fecha),ciclo)).sort((a,b)=>a-b)[0];return['Creciendo · cosecha '+fdia(pr),'c-ok','grow']}}
+ return[...ST[r.st],r.st]}
+const DIB=id=>window.DIBUJO?window.DIBUJO(id):'';
 const uCorta=u=>u==='kg'?'kg':u==='pieza'?'pzas':'manojos';
 function lista(ids){const {S,cname}=H();
  return S.metas.filter(m=>S.cultivos.some(c=>c.id===m.cultivo)&&Number(m.meta)>0&&(!ids||ids.includes(m.cultivo)))
   .map(m=>({m,r:calc(m)})).sort((a,b)=>({warn:0,ok:1,lime:2,off:3}[a.r.st]-{warn:0,ok:1,lime:2,off:3}[b.r.st])||cname(a.m.cultivo).localeCompare(cname(b.m.cultivo)))}
 // todo lo de un cultivo: va en la ficha de la cama o en la hoja de detalle
-function detalle(m,r,uno){const {esc,cname}=H();const [stT,stC]=ST[r.st];const u=m.u||'kg';
+function detalle(m,r,uno){const {esc,cname}=H();const [stT,stC]=estado(m,r);const u=m.u||'kg';
  const lin=r.arbol?`<div class="lines">${r.temp?'Árbol en temporada':'Fuera de temporada: la meta cuenta cuando haya fruta'}</div>`
  :r.porSiembra?`<div class="mk"><div><b>${r.produciendo}</b>plantas produciendo</div><div><b>${r.porSiembra}</b>sembrar cada ${r.cada===7?'semana':r.cada%7===0?(r.cada/7)+' semanas':r.cada+' días'}</div><div><b>${r.enHuerto}</b>en el huerto${m.plantas!=null&&m.plantas!==''?` · tienes ${H().num(m.plantas)}`:''}</div></div>
   ${grafica(r.pr,u)}
   <div class="lines">${r.pr&&r.pr.plan.length?'Plan de siembra: '+r.pr.plan.slice(0,4).map(p=>`<b>${p.n}</b> ${fdia(parse(p.fecha))}`).join(' · '):'Con lo sembrado alcanza; no hace falta sembrar por ahora.'}${r.pr&&r.pr.aj.n>=3?` · ajustado a tus cosechas (${H().num(r.pr.k*100)}% de lo esperado)`:''}</div>`:'';
  return `<div class="meta-it" data-meta="${esc(m.id)}">
-  <div class="mh"><b>${uno?'Meta del mes':esc(cname(m.cultivo))}</b><span class="chip ${stC}">${stT}</span></div>
+  <div class="mh"><b>${uno?'Meta del mes':`<span class="mh-i">${DIB(m.cultivo)}</span>`+esc(cname(m.cultivo))}</b><span class="chip ${stC}">${stT}</span></div>
   <div class="mnum"><b>${fmt(r.cos,u)}</b> de ${fmt(r.meta,u)} ${un(u,r.meta)}${r.falta>0?` <span class="sub">· faltan ${fmt(r.falta,u)}, unos ${fmt(r.porSem,u)} por semana</span>`:''}</div>
   <div class="pbar big" title="La rayita marca dónde deberías ir hoy"><i style="width:${r.pct}%;background:${COLST[r.st]}"></i><s style="left:${r.ritmo}%"></s><em>${H().num(r.pct)}%</em></div>
   ${lin}
@@ -136,16 +141,17 @@ function panel(ids){if(!H())return'';const {S,esc,cname}=H();
  const head=r=>uno?'':`<h3><span>Producción de ${MESL[t.getMonth()]}</span>${r?`<span class="chip">${r}</span>`:''}</h3>`;
  const ms=lista(ids);
  if(!ms.length){if(uno)return `<p class="sub" style="margin:0 0 12px">${esc(cname(ids[0]))} todavía no tiene meta de producción.</p><div class="opts"><button class="go" type="button" data-nueva="${esc(ids[0])}">Poner meta</button></div>`;if(ids)return head('')+'<p class="sub">Ningún cultivo de aquí tiene meta todavía.</p><div class="opts"><button type="button" data-nueva>+ Meta</button></div>';
-  return head('')+`<div class="pvacio"><b>¿Cuánto quieres cosechar al mes?</b><p class="sub">Elige una meta y la app te dice qué sembrar y cuándo, cada semana.</p><div class="opts"><button class="go" type="button" data-sug>Usar metas para una familia de 4</button><button type="button" data-nueva>Elegir yo</button></div></div>`}
+  return head('')+`<div class="pvacio"><div class="dibs">${['tomate','zanahoria','lechuga','fresa','mango'].map((k,i)=>`<span style="--i:${i}">${DIB(k)}</span>`).join('')}</div><b>¿Cuánto quieres cosechar al mes?</b><p class="sub">Elige una meta y la app te dice qué sembrar y cuándo, cada semana.</p><div class="opts"><button class="go" type="button" data-sug>Usar metas para una familia de 4</button><button type="button" data-nueva>Elegir yo</button></div></div>`}
  if(uno){const {m,r}=ms[0];return detalle(m,r,true)}
  const al=ms.filter(x=>x.r.st==='ok'||x.r.st==='lime').length,act=ms.filter(x=>x.r.st!=='off').length;
  const al_=alertas(ms);if(!ids)avisar(al_);
  const v=ids?'cultivos':VISTA;
  const seg=ids?'':`<div class="pseg" role="tablist"><button type="button" role="tab" data-pv="semana" aria-selected="${v==='semana'}">Esta semana</button><button type="button" role="tab" data-pv="cultivos" aria-selected="${v==='cultivos'}">Mis cultivos</button></div>`;
- const empezados=ms.filter(({m,r})=>!nuevo(m,r)).length;
+ const empezados=ms.filter(({m,r})=>!['off','grow'].includes(estado(m,r)[2])).length;
  return head(empezados?al+' de '+act+' al ritmo':'')+seg+(v==='semana'?semana(ms,al_):cultivos(ms))}
 
 // ---- "Esta semana": el próximo día de huerto, con botones de un toque ----
+const ESCENA=`<svg class="brota" viewBox="0 0 90 64" aria-hidden="true"><g class="sol"><circle cx="72" cy="16" r="8" fill="#ffd25a"/><path d="M72 2v5M72 25v5M58 16h5M81 16h5M62 6l3 3M79 23l3 3M62 26l3-3M79 9l3-3" stroke="#ffd25a" stroke-width="2" stroke-linecap="round"/></g><path d="M6 56h62" stroke="#7a5a2a" stroke-width="5" stroke-linecap="round"/><path class="st" d="M36 54V30" stroke="#3fae4a" stroke-width="3" stroke-linecap="round"/><path class="h1" d="M36 36c0-8-6-12-13-12 0 8 6 12 13 12Z" fill="#5fd07e"/><path class="h2" d="M36 32c0-7 5-11 12-11 0 7-5 11-12 11Z" fill="#c6f36b"/></svg>`;
 function semana(ms,al_){const {esc,cname}=H();const hoy=ymd(new Date());
  const sinSem=ms.filter(({m,r})=>!r.arbol&&r.pr&&!siembras(m).length);
  const empieza=sinSem.length?`<div class="pempieza"><div><b>Primero: dime qué ya tienes sembrado</b><span class="sub">${sinSem.length} ${sinSem.length===1?'cultivo':'cultivos'} sin anotar. Con eso sé qué viene en camino.</span></div><button type="button" class="go" data-yasembrado>Anotar</button></div>`:'';
@@ -155,11 +161,11 @@ function semana(ms,al_){const {esc,cname}=H();const hoy=ymd(new Date());
  if(!cal.length)return empieza+avisos+`<div class="pdia"><p class="sub" style="margin:0">Esta semana no hace falta sembrar ni cosechar. ¡Tu huerto va bien!</p></div>`+ajustes();
  const x=cal[0],d=x.d;const nom=x.f===hoy?'Hoy':fdia(d)==='mañana'?'Mañana':DSEM[d.getDay()]+' '+d.getDate();
  const met=id=>ms.find(y=>y.m.cultivo===id);
- const sRows=x.s.sort((a,b)=>cname(a.id).localeCompare(cname(b.id))).map(y=>{const mm=met(y.id);return `<div class="prow"><span class="pnum">${y.n}</span><span class="pnom">${esc(cname(y.id))}<small>plantas</small></span>${mm?`<button type="button" class="pok" data-quick="${esc(mm.m.id)}" data-n="${y.n}" aria-label="Ya sembré ${y.n} ${esc(cname(y.id))}">✓ Listo</button>`:''}</div>`}).join('');
- const cRows=x.c.map(y=>{const mm=met(y.id);return `<div class="prow"><span class="pnum cos">${y.q!=null?fmt(y.q,y.u):'🌳'}</span><span class="pnom">${esc(cname(y.id))}<small>${y.q!=null?(y.u==='kg'?'kg, más o menos':un(y.u,2)+', más o menos'):'en temporada'}</small></span>${mm?`<button type="button" class="pcos" data-cos="${esc(mm.m.id)}">+ Cosecha</button>`:''}</div>`}).join('');
+ const sRows=x.s.sort((a,b)=>cname(a.id).localeCompare(cname(b.id))).map((y,i)=>{const mm=met(y.id);return `<div class="prow" style="--i:${i}"><span class="pico">${DIB(y.id)}<b class="pbadge">${y.n}</b></span><span class="pnom">${esc(cname(y.id))}<small>sembrar ${y.n} ${y.n===1?'planta':'plantas'}</small></span>${mm?`<button type="button" class="pok" data-quick="${esc(mm.m.id)}" data-n="${y.n}" aria-label="Ya sembré ${y.n} ${esc(cname(y.id))}">✓ Listo</button>`:''}</div>`}).join('');
+ const cRows=x.c.map((y,i)=>{const mm=met(y.id);return `<div class="prow" style="--i:${i+x.s.length}"><span class="pico">${DIB(y.id)}${y.q!=null?`<b class="pbadge cos">${fmt(y.q,y.u)}</b>`:''}</span><span class="pnom">${esc(cname(y.id))}<small>${y.q!=null?'unos '+fmt(y.q,y.u)+' '+(y.u==='kg'?'kg':un(y.u,2)):'en temporada'}</small></span>${mm?`<button type="button" class="pcos" data-cos="${esc(mm.m.id)}">+ Cosecha</button>`:''}</div>`}).join('');
  const luego=cal.slice(1).map(z=>{const nn=fdia(z.d)==='mañana'?'Mañana':DSEM[z.d.getDay()].slice(0,3)+' '+z.d.getDate();
   return `<li><b>${nn}</b>${z.s.length?' · sembrar '+z.s.map(y=>y.n+' '+cname(y.id).toLowerCase()).join(', '):''}${z.c.length?' · cosechar '+z.c.map(y=>cname(y.id).toLowerCase()).join(', '):''}</li>`}).join('');
- return empieza+avisos+`<div class="pdia"><div class="pdia-h"><span>Próximo día de huerto</span><b>${nom}</b></div>
+ return empieza+avisos+`<div class="pdia"><div class="pdia-top"><div class="pdia-h"><span>Próximo día de huerto</span><b>${nom}</b></div>${ESCENA}</div>
   ${x.s.length?`<div class="pgrupo"><em>🌱 Sembrar</em>${sRows}</div>`:''}
   ${x.c.length?`<div class="pgrupo"><em class="cos">🧺 Cosechar</em>${cRows}</div>`:''}</div>
   ${luego?`<details class="pluego"><summary>Después</summary><ul>${luego}</ul></details>`:''}`+ajustes()}
@@ -172,9 +178,9 @@ function ajustes(){const dh=diaHuerto();const pl=n=>/s$/.test(n)?n:n+'s';
 const nuevo=(m,r)=>!r.cos&&!siembras(m).length&&!H().S.cosechas.some(k=>k.cultivo===m.cultivo);
 function cultivos(ms){const {esc,cname}=H();
  const tot=ms.filter(x=>x.r.meta>0&&!(x.r.arbol&&!x.r.temp));const gp=tot.length?tot.reduce((a,x)=>a+Math.min(100,x.r.pct),0)/tot.length:0;const rit=ms[0]?ms[0].r.ritmo:0;
- return `<div class="ptot"><div><b>${H().num(gp)}%</b> de tus metas del mes</div><div class="pbar big"><i style="width:${gp}%"></i><s style="left:${rit}%" title="Dónde deberías ir hoy"></s></div><span class="sub">La rayita es dónde deberías ir hoy (${H().num(rit)}%).</span></div>
- <div class="ptiles">${ms.map(({m,r})=>{const u=m.u||'kg';return `<button type="button" class="ptile st-${nuevo(m,r)?'off':r.st}" data-mdet="${esc(m.id)}"><span class="pt-n">${esc(cname(m.cultivo))}${r.hueco?' <i title="Se viene falta de producción">!</i>':''}</span><span class="pt-v"><b>${fmt(r.cos,u)}</b> de ${fmt(r.meta,u)} ${uCorta(u)}</span><span class="pbar"><i style="width:${Math.max(r.pct,2)}%;background:${COLST[r.st]}"></i></span><span class="pt-s">${nuevo(m,r)?'Por empezar':ST[r.st][0]}</span></button>`}).join('')}
- <button type="button" class="ptile pnueva" data-nueva>+ Meta</button></div>`}
+ return `<div class="ptot"><div><b data-cuenta="${Math.round(gp)}" data-suf="%">${H().num(gp)}%</b> de tus metas del mes</div><div class="pbar big"><i style="width:${gp}%"></i><s style="left:${rit}%" title="Dónde deberías ir hoy"></s></div><span class="sub">La rayita es dónde deberías ir hoy (${H().num(rit)}%).</span></div>
+ <div class="ptiles">${ms.map(({m,r},i)=>{const u=m.u||'kg';return `<button type="button" class="ptile st-${estado(m,r)[2]}" data-mdet="${esc(m.id)}" style="--i:${i}"><span class="pt-i">${DIB(m.cultivo)}</span><span class="pt-n">${esc(cname(m.cultivo))}${r.hueco?' <i title="Se viene falta de producción">!</i>':''}</span><span class="pt-v"><b>${fmt(r.cos,u)}</b> de ${fmt(r.meta,u)} ${uCorta(u)}</span><span class="pbar"><i style="width:${r.pct}%;background:${COLST[estado(m,r)[2]]||COLST[r.st]}"></i></span><span class="pt-s">${estado(m,r)[0]}</span></button>`}).join('')}
+ <button type="button" class="ptile pnueva" data-nueva style="--i:${ms.length}">+ Meta</button></div>`}
 
 // ---- Para empezar: todo lo que ya está sembrado, en un solo formulario ----
 function yaSembrado(){const {S,esc,cname,put,uid,openSheet,closeSheet,flash}=H();
@@ -242,7 +248,7 @@ function cosecha(id){const {S,esc,put,uid,openSheet,closeSheet,cname}=H();const 
  <div class="opts" style="margin-top:14px"><button class="go">Guardar</button><button type="button" id="mcX">Cancelar</button></div></form>`);
  const f=$('fMC');$('mcX').onclick=closeSheet;
  f.onsubmit=e=>{e.preventDefault();const v=Number(f.cant.value);if(!v)return;
-  put('cosechas',uid(),u==='kg'?{cultivo:m.cultivo,fecha:f.fecha.value,kg:v,nota:'',ts:Date.now()}:{cultivo:m.cultivo,fecha:f.fecha.value,cant:v,unidad:u,kg:Number(f.kg.value)||0,nota:'',ts:Date.now()});closeSheet()}}
+  put('cosechas',uid(),u==='kg'?{cultivo:m.cultivo,fecha:f.fecha.value,kg:v,nota:'',ts:Date.now()}:{cultivo:m.cultivo,fecha:f.fecha.value,cant:v,unidad:u,kg:Number(f.kg.value)||0,nota:'',ts:Date.now()});closeSheet();setTimeout(()=>window.CELEBRA&&CELEBRA(document.getElementById('side'),22),80)}}
 
 function sembre(id,ya){const {S,put,uid,cname,openSheet,closeSheet,esc}=H();const m=S.metas.find(x=>x.id===id);if(!m)return;const r=calc(m);
  openSheet(`<form id="fSem"><h2>Siembra de ${esc(cname(m.cultivo))}</h2><p class="sub" style="margin:0 0 14px">${ya?'Cuántas plantas tienes ahora y más o menos cuándo las sembraste. Si sembraste en tandas, guarda una y luego agrega las demás con "Sembré".':'Anótala para que el pronóstico sepa qué viene en camino.'}</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
@@ -300,11 +306,11 @@ function avisar(al){if(!NOTIF||Notification.permission!=='granted')return;const 
 
 document.addEventListener('change',e=>{const s=e.target.closest('[data-diahuerto]');if(!s)return;const a=H().S.ajustes.find(x=>x.id==='calendario')||{};H().put('ajustes','calendario',{...a,dia:Number(s.value)})});
 document.addEventListener('click',e=>{const b=e.target.closest('.metas-p button');if(!b)return;
- if(b.dataset.pv){VISTA=b.dataset.pv;try{localStorage.setItem('huerto-pvista',VISTA)}catch(x){}H().render();return}
+ if(b.dataset.pv){try{LADO=''}catch(x){}VISTA=b.dataset.pv;try{localStorage.setItem('huerto-pvista',VISTA)}catch(x){}H().render();return}
  if(b.dataset.mdet){verDetalle(b.dataset.mdet);return}
  if(b.hasAttribute('data-cerrar')){H().closeSheet();return}
  if(b.hasAttribute('data-yasembrado')){yaSembrado();return}
- if(b.dataset.quick){b.disabled=true;b.textContent='✓ Anotado';rapido(b.dataset.quick,Number(b.dataset.n));return}
+ if(b.dataset.quick){b.disabled=true;b.textContent='✓ Anotado';window.CELEBRA&&CELEBRA(b);window.FX&&FX.play('ok');setTimeout(()=>rapido(b.dataset.quick,Number(b.dataset.n)),450);return}
  if(b.hasAttribute('data-sug'))sugeridas();else if(b.hasAttribute('data-nueva'))hoja(null,b.dataset.nueva||null);
  else if(b.dataset.edit)hoja(b.dataset.edit);else if(b.dataset.cos)cosecha(b.dataset.cos);else if(b.dataset.sembre)sembre(b.dataset.sembre,!!b.dataset.ya);
  else if(b.hasAttribute('data-avisos'))Notification.requestPermission().then(()=>render(),()=>{})});
