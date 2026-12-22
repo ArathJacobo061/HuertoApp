@@ -11,9 +11,9 @@ function tinaco(){const cT=S.camas.find(x=>x.tipo==='agua');const cap=cT&&cT.cap
 function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
  const filas=ZS.map(z=>{const h=humZona(z),on=valveOn(z),zs=zoneState(z),u=Number(z.umbral)||UMBRAL;const seca=h&&h.v<u;const nx=proxRiegos(z,8)[0];
   return `<div class="zrow"><div class="zr-h"><button type="button" class="zlink" data-area="z:${z.n}" title="Ver la zona en la foto"><span class="zdot" style="background:${zcol(z.n)}"></span><b>${esc(z.nombre.split('·').pop().trim())}</b><em>›</em></button><span class="chip ${on?'c-water':seca?'c-bad':zs.atr?'c-warn':'c-ok'}">${on?'Regando':seca?'Regar':zs.atr?'Atrasado':'Bien'}</span></div>
-   <div class="pbar big hum"><i style="width:${h?h.v:0}%;background:${!h?'rgba(255,255,255,.2)':seca?'var(--coral)':h.v<u+10?'var(--amber)':'var(--water)'}"></i><s class="umbral" style="left:${u}%" title="Abajo de ${u}% hay que regar"></s><em>${h?num(h.v)+'%':'sin sensor'}</em></div>
+   ${h?`<div class="pbar big hum"><i style="width:${h.v}%;background:${seca?'var(--coral)':h.v<u+10?'var(--amber)':'var(--water)'}"></i><s class="umbral" style="left:${u}%" title="Abajo de ${u}% hay que regar"></s><em>${num(h.v)}%</em></div>`:''}
    <div class="lines" title="${h?(h.vivo?'Humedad en vivo':'Última lectura a mano, '+fmtD(h.f)):'Sin sensor: anota una lectura con + Anotar › Nota › Humedad'} · la rayita marca ${u}%">${on?'Regando ahora':nx?'Próximo '+relDia(nx)+' '+esc(z.hora)+' · '+num(z.minutos)+' min':zs.ur?'Último riego '+(zs.hace===0?'hoy':zs.hace===1?'ayer':'hace '+zs.hace+' días'):'Sin programa'} · ${z.haV&&HA.ok?`<button type="button" class="link" data-valve="${z.n}" data-on="${on?1:0}">${on?'Detener':'Regar ahora'}</button>`:`<button type="button" class="link" data-zone="${z.n}">Programa</button>`}</div></div>`}).join('');
- const sinSensor=ZS.some(z=>!humZona(z));
+ const todosSin=ZS.every(z=>!humZona(z));
  const mx=Math.max(1,...T.dias.map(x=>x.l));
  const lit=`<div class="lweek">${T.dias.map((x,i)=>{const d=parse(x.d);return `<div title="${fmtD(x.d)}: ${num(x.l)} L"><b>${x.l?num(x.l):''}</b><i style="height:${x.l/mx*100}%" class="${i===6?'hoy':''}"></i><small>${DIAS[d.getDay()].slice(0,2)}</small></div>`}).join('')}</div>`;
  const lv=T.lv;
@@ -23,38 +23,38 @@ function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
   <text x="45" y="62" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="17" fill="#eef5e9">${lv!=null?num(lv)+'%':'?'}</text></svg>`;
  return `<h3>Humedad y agua <span class="chip ${HA.ok?'c-ok':''}">${HA.ok?'<span class="pulse on"></span>En vivo':'Llave programada'}</span></h3>
  ${ll?`<ul class="alertas"><li class="a-go"><b>No riegues ${ll.i?'mañana':'hoy'}: se espera lluvia</b><span>${ll.mm?num(ll.mm,1)+' mm':''}${ll.mm&&ll.p?' · ':''}${ll.p?ll.p+'% de probabilidad':''}. Si la llave está programada, puedes saltar ese riego.</span></li></ul>`:''}
- <div class="sec" style="margin-top:0">Humedad del suelo por zona${sinSensor?' · la rayita marca cuándo regar':''}</div><div class="zgrid">${filas}</div>
- <div class="rgrid"><div><div class="sec">Litros usados esta semana</div>${lit}<div class="lines">${num(T.tot)} L en 7 días · ${num(T.prom)} L por día en promedio</div></div>
-  <div class="tnk">${tank}<div><b>Tinaco</b><div class="lines">${T.cap?num(T.cap)+' L':'Capacidad sin poner'}${lv!=null&&T.cap?' · quedan '+num(lv/100*T.cap)+' L':''}</div><div class="lines">${T.quedan!=null?`<b style="color:var(--ink)">${num(T.quedan)} días</b> de agua al ritmo actual`:lv==null?'Agrega el sensor de nivel para ver cuánto queda':'Anota riegos para calcular los días'}</div></div></div></div>`}
+ <div class="sec" style="margin-top:0">${todosSin?'Tus zonas':'Humedad del suelo por zona · la rayita marca cuándo regar'}</div><div class="zgrid ${todosSin?'sin':''}">${filas}</div>
+ ${todosSin?'<p class="sub nota">Cuando conectes los sensores de humedad, aquí verás qué tan mojada está cada zona.</p>':''}
+ <div class="rgrid"><div><div class="sec">Agua esta semana</div>${T.tot?lit+`<div class="lines">${num(T.tot)} L en 7 días · ${num(T.prom)} L por día</div>`:'<div class="lines">Aún no hay riegos anotados esta semana.</div>'}</div>
+  <div class="tnk">${lv!=null?tank:''}<div><b>Tinaco</b><div class="lines">${T.cap?num(T.cap)+' L':'Capacidad sin poner'}${lv!=null&&T.cap?' · quedan '+num(lv/100*T.cap)+' L':''}</div>${T.quedan!=null?`<div class="lines"><b style="color:var(--ink)">${num(T.quedan)} días</b> de agua al ritmo actual</div>`:''}</div></div></div>`}
 
-// ===== Arriba del modo General: saludo, 4 tarjetas y lo más urgente =====
+// ===== Modo General: saludo y la lista de lo que toca hoy =====
+// Cada renglón lleva a donde se resuelve (una cama, un modo o la ficha del cultivo).
+function pendientesHoy(){const ZS=zonas(),t=today(),now=new Date(),out=[];
+ const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const ll=lluviaPronto();
+ ZS.forEach(z=>{const h=humZona(z);if(h&&h.v<(Number(z.umbral)||UMBRAL))out.push({p:0,col:'var(--coral)',t:'Riega '+z.nombre.split('·').pop().trim(),s:'La tierra está en '+num(h.v)+'%',chip:'Seca',cc:'c-bad',a:`data-area="z:${z.n}"`})});
+ if(ll)out.push({p:1,col:'var(--water)',t:'No riegues '+(ll.i?'mañana':'hoy'),s:'Se espera lluvia'+(ll.mm?' · '+num(ll.mm,1)+' mm':'')+(ll.p?' · '+ll.p+'%':''),chip:'Lluvia',cc:'c-water',a:'data-ir="riego"'});
+ const orden={enferma:0,plaga:1,estres:2};
+ cb.filter(x=>x.salud&&x.salud!=='sana').sort((a,b)=>orden[a.salud]-orden[b.salud]).forEach(x=>out.push({p:2,col:SAL[x.salud][1],t:'Revisa '+cname(x.cultivo).toLowerCase(),s:x.nombre+(x.nota?' · '+x.nota:''),chip:SAL[x.salud][0],cc:x.salud==='estres'?'c-warn':'c-bad',a:`data-bed="${esc(x.id)}"`}));
+ const atr=ZS.filter(z=>zoneState(z).atr);atr.forEach(z=>out.push({p:3,col:'var(--amber)',t:'Riego atrasado en '+z.nombre.split('·').pop().trim(),s:'Revisa la llave o anota el riego',chip:'Atrasado',cc:'c-warn',a:`data-area="z:${z.n}"`}));
+ S.tareas.filter(x=>!x.hecha&&x.vence&&x.vence<=t).forEach(x=>out.push({p:3,col:'var(--amber)',t:x.texto,s:x.vence<t?'Era para el '+fmtD(x.vence):'Para hoy',chip:'Tarea',cc:'c-warn',a:''}));
+ // cosechas: una línea por cultivo listo o en temporada
+ const listos={};cb.forEach(x=>{const c=cropOf(x);if(!c)return;const k=cropState(c,false);if(k.st==='lime')(listos[c.id]=listos[c.id]||{c,k,bs:[]}).bs.push(x)});
+ Object.values(listos).forEach(({c,k,bs})=>out.push({p:4,col:'var(--lime)',t:(k.info==='Lista'?'Cosecha ':'')+c.nombre+(k.info==='Lista'?'':' en temporada'),s:bs.map(x=>x.nombre).join(', '),chip:k.info==='Lista'?'Lista':'Temporada',cc:'c-ok',a:`data-bed="${esc(bs[0].id)}"`}));
+ const al=window.METAS?window.METAS.primera():null;if(al)out.push({p:5,col:'var(--m-produccion)',t:al,s:'Producción del mes',chip:'Meta',cc:'',a:'data-ir="produccion"'});
+ // riegos que hace la llave hoy (se anotan solos)
+ const hoyR=ZS.filter(z=>(z.dias||[]).includes(now.getDay()));
+ if(hoyR.length){const hechos=hoyR.filter(z=>S.riegos.some(r=>r.zona==z.n&&r.fecha===t)).length;out.push({p:6,col:'var(--water)',t:hechos===hoyR.length?'Riegos de hoy hechos':'Riego de la llave hoy',s:hoyR.map(z=>z.hora+' '+z.nombre.split('·').pop().trim()).join(' · '),chip:hechos+' de '+hoyR.length,cc:hechos===hoyR.length?'c-ok':'c-water',a:'data-ir="riego"'})}
+ // falta la fecha de siembra: sin ella la app no sabe cuándo cosechar
+ const sinF=S.cultivos.filter(c=>c.tipo!=='perenne'&&!c.siembra&&S.camas.some(x=>x.cultivo===c.id));
+ if(sinF.length)out.push({p:7,col:'var(--mute)',t:sinF.length===1?'Pon la fecha de siembra de '+sinF[0].nombre.toLowerCase():'Pon la fecha de siembra de '+sinF.length+' cultivos',s:'Así te aviso cuándo cosechar · empieza por '+sinF[0].nombre.toLowerCase(),chip:'Falta',cc:'',a:`data-crop="${esc(sinF[0].id)}"`});
+ return out.sort((a,b)=>a.p-b.p)}
 function generalTop(){const h=new Date().getHours();const sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
- const D=window.CLIMA?window.CLIMA.datos():null;const ZS=zonas();
- const hums=ZS.map(humZona).filter(Boolean);const hp=hums.length?hums.reduce((a,x)=>a+x.v,0)/hums.length:null;
- const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const P={sana:100,estres:60,plaga:30,enferma:15};const si=cb.length?cb.reduce((a,x)=>a+(P[x.salud]??100),0)/cb.length:null;
- const MT=window.METAS?window.METAS.total():null;
- const ur=ZS.map(z=>zoneState(z).hace).filter(x=>x!=null);
- const cards=[['riego','Riego',hp!=null?num(hp)+'%':ur.length?(Math.min(...ur)===0?'hoy':'hace '+Math.min(...ur)+' d'):'—',hp!=null?'humedad del suelo':'último riego','var(--m-riego)'],
-  ['clima','Clima',D?num(D.now)+'°':'—',D?(D.vivo&&D.code!=null?(WMO[D.code]||'ahora'):'ahora · '+(D.vivo?'en vivo':'promedio')):'','var(--m-clima)'],
-  ['salud','Salud',si!=null?num(si):'—',si!=null?'de 100':'sin camas','var(--m-salud)'],
-  ['produccion','Producción',MT&&MT.n?num(MT.gp)+'%':'—',MT&&MT.n?'de las metas del mes':'sin metas','var(--m-produccion)']];
- // lo más urgente del día
- let u=null;const ll=lluviaPronto();
- const seca=ZS.map(z=>({z,h:humZona(z)})).find(x=>x.h&&x.h.v<(Number(x.z.umbral)||UMBRAL));
- const mal=cb.filter(x=>x.salud==='plaga'||x.salud==='enferma');
- const al=window.METAS?window.METAS.primera():null;
- const atr=ZS.find(z=>zoneState(z).atr);
- const venc=S.tareas.find(x=>!x.hecha&&x.vence&&x.vence<=today());
- if(seca)u={m:'riego',t:`Riega ${seca.z.nombre}: la humedad está en ${num(seca.h.v)}%`};
- else if(ll&&ll.i===0)u={m:'riego',t:'No riegues hoy: se espera lluvia'};
- else if(mal.length)u={bed:mal[0].id,t:`Revisa ${cname(mal[0].cultivo).toLowerCase()} en ${mal[0].nombre}: ${SAL[mal[0].salud][0].toLowerCase()}`};
- else if(al)u={m:'produccion',t:al};
- else if(atr)u={m:'riego',t:`Anota el riego de ${atr.nombre}: va atrasado`};
- else if(venc)u={t:venc.texto};
- const tarjetas=cards.map(([m,n,v,s,c])=>`<button type="button" class="mini" data-ir="${m}" style="--k:${c}"><small>${n}</small><b>${esc(v)}</b><span>${esc(s)}</span></button>`).join('');
+ const D=window.CLIMA?window.CLIMA.datos():null;const P=pendientesHoy();const urg=P.filter(x=>x.p<4).length;
+ const fila=x=>`<button type="button" ${x.a}><span><span class="zdot" style="background:${x.col}"></span>${esc(x.t)} <span class="lines">${esc(x.s)}</span></span><span class="chip ${x.cc}">${esc(x.chip)}</span></button>`;
  return `<div class="saludo"><b>${sal}</b>${D?` · ${num(D.now)}°${D.vivo&&D.code!=null?' y '+(WMO[D.code]||'').toLowerCase():''}`:''}</div>
- <div class="minis">${tarjetas}</div>
- <button type="button" class="urge ${u?'':'ok'}" ${u&&u.m?`data-ir="${u.m}"`:u&&u.bed?`data-bed="${esc(u.bed)}"`:''}><span>${u?'Lo más urgente hoy':'Hoy'}</span><b>${esc(u?u.t:'Todo en orden en el huerto 🌱')}</b>${u&&(u.m||u.bed)?'<em>›</em>':''}</button>`}
+ <h3 class="hoyT">Hoy <span class="chip ${urg?'c-warn':'c-ok'}">${urg?urg+(urg===1?' pendiente':' pendientes'):'todo en orden'}</span></h3>
+ <div class="blist hoy">${P.map(fila).join('')||'<p class="empty">Nada pendiente hoy. Disfruta tu huerto.</p>'}</div>`}
 
 // Panel del modo Salud: gráficas y barras con la salud de las plantas
 const PUNTOS={sana:100,estres:60,plaga:30,enferma:15};
@@ -81,11 +81,12 @@ function saludPanel(){const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const sa
  const mal=cb.filter(x=>sal(x)!=='sana').sort((a,b)=>PUNTOS[sal(a)]-PUNTOS[sal(b)]);
  return `<h3>Salud de las plantas <span class="chip ${mal.length?'c-warn':'c-ok'}">${mal.length?mal.length+' por revisar':'todo sano'}</span></h3>
  <div class="hsum">${ring(score,col)}<div><b style="font:700 22px Manrope,sans-serif">${est}</b><div class="sub" style="margin:2px 0 0">${cnt.sana} de ${cb.length} camas sanas · índice de salud ${num(score)} de 100</div></div></div>
- ${stack}
+ ${mal.length?stack:''}
+ ${mal.length?`<div class="sec">Por revisar</div><div class="blist">${mal.map(x=>`<button type="button" data-bed="${esc(x.id)}"><span><span class="zdot" style="background:${SAL[sal(x)][1]}"></span>${esc(cname(x.cultivo))} <span class="lines">${esc(x.nombre)}${x.nota?' · '+esc(x.nota):''}</span></span><span class="chip ${sal(x)==='estres'?'c-warn':'c-bad'}">${SAL[sal(x)][0]}</span></button>`).join('')}</div>
  <div class="sec">Por cultivo</div><div class="pblist">${filas}</div>
- ${zr.length>1?`<div class="sec">Por zona</div>${zr.map(r=>`<button type="button" class="pb-row hrow" data-area="z:${r.z.n}"><span class="pb-n"><span class="zdot" style="background:${zcol(r.z.n)}"></span>${esc(r.z.nombre)}</span><span class="pbar"><i style="width:${r.p}%;background:${pc(r.p)}"></i></span><span class="pb-v">${num(r.p)} / 100</span><span></span></button>`).join('')}`:''}
- <div class="sec">Problemas anotados por semana</div>${graf}<p class="sub" style="margin:4px 0 0">${sem.some(Boolean)?'Cuenta las notas de plaga, hongos o enfermedad en tu registro.':'Sin problemas anotados en 8 semanas. Anota lo que veas con "+ Anotar" › Nota › Plaga.'}</p>
- ${mal.length?`<div class="sec">Por revisar</div><div class="blist">${mal.map(x=>`<button type="button" data-bed="${esc(x.id)}"><span><span class="zdot" style="background:${SAL[sal(x)][1]}"></span>${esc(cname(x.cultivo))} <span class="sub">${esc(x.nombre)}${x.nota?' · '+esc(x.nota):''}</span></span><span class="chip ${sal(x)==='estres'?'c-warn':'c-bad'}">${SAL[sal(x)][0]}</span></button>`).join('')}</div>`:''}
+ ${zr.length>1?`<div class="sec">Por zona</div>${zr.map(r=>`<button type="button" class="pb-row hrow" data-area="z:${r.z.n}"><span class="pb-n"><span class="zdot" style="background:${zcol(r.z.n)}"></span>${esc(r.z.nombre)}</span><span class="pbar"><i style="width:${r.p}%;background:${pc(r.p)}"></i></span><span class="pb-v">${num(r.p)} / 100</span><span></span></button>`).join('')}`:''}`
+ :`<p class="sub nota">Si ves plaga, hojas amarillas o plantas marchitas, toca la cama en la foto y márcala. Aquí aparecerá lo que haya que revisar.</p>`}
+ ${sem.some(Boolean)?`<div class="sec">Problemas anotados por semana</div>${graf}<p class="sub" style="margin:4px 0 0">Cuenta las notas de plaga, hongos o enfermedad en tu registro.</p>`:''}
  <div class="opts" style="margin-top:12px"><a class="pill glass btnlink" href="#vista">Ver cámaras y fotos</a></div>`}
 let LADO='';
 function renderSide(){const sd=$('side');if(sd.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
@@ -120,29 +121,23 @@ function renderSide(){const sd=$('side');if(sd.contains(document.activeElement)&
   const cp=$('bCap');cp&&(cp.onchange=e=>upd({capacidad:Number(e.target.value)||0}));const bn=$('bNota');bn&&(bn.onchange=e=>upd({nota:e.target.value.trim()}));
   $('bDel').onclick=()=>{SEL=null;del('camas',b.id);VIEW={s:1,x:0,y:0};applyView(true)};$('selClose').onclick=()=>goArea('all');
   const gr=$('goRiego');gr&&(gr.onclick=()=>$('riegoCard').scrollIntoView({behavior:'smooth',block:'center'}));return}
- if(!b){const by={};S.camas.forEach(x=>{const I=bedInfo(x);const k=I.sal?'mal':I.k.st;(by[k]=by[k]||[]).push([x,I])});
-  const att=S.camas.map(x=>[x,bedInfo(x)]).filter(([x,I])=>I.sal||I.k.st==='warn'||I.k.st==='lime'||I.on);
-  const fuera=S.cultivos.filter(c=>!S.camas.some(x=>x.cultivo===c.id));
-  const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const sanas=cb.filter(x=>!x.salud||x.salud==='sana').length;const pS=cb.length?sanas/cb.length*100:100;
-  sd.innerHTML=generalTop()+`<h3 style="margin-top:16px">Tu huerto ahora <span class="chip">${cb.length} camas</span></h3>
-  <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">${ring(pS,pS>=85?'#5fd07e':pS>=60?'#f2b84b':'#ff7a5c')}<div><b style="font-size:18px">${pS>=85?'Huerto sano':pS>=60?'Algunas camas piden atención':'Varias camas con problemas'}</b><div class="sub">${sanas} de ${cb.length} camas sin plaga ni estrés</div></div></div>
-  <div class="kv"><div>Creciendo bien<b>${(by.ok||[]).length}</b></div><div>Listas o en temporada<b>${(by.lime||[]).length}</b></div><div>Necesitan atención<b>${(by.mal||[]).length+(by.warn||[]).length}</b></div><div>Sin fecha de siembra<b>${(by.off||[]).length}</b></div></div>
-  <div class="sec">Para revisar</div><div class="blist">${att.map(([x,I])=>`<button type="button" data-bed="${esc(x.id)}"><span><span class="zdot" style="background:${I.col}"></span>${esc(I.c?I.c.nombre:'Sin cultivo')} <span class="lines">${esc(x.nombre)}</span></span><span class="chip">${esc(I.on?'Regando':I.sal?SAL[I.sal][0]:I.k.info)}</span></button>`).join('')||'<p class="empty">Todo bien por ahora.</p>'}</div>
+ if(!b){const fuera=S.cultivos.filter(c=>!S.camas.some(x=>x.cultivo===c.id));
+  const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const sanas=cb.filter(x=>!x.salud||x.salud==='sana').length;
+  const crec=cb.filter(x=>{const c=cropOf(x);return c&&cropState(c,false).pct!=null&&cropState(c,false).st!=='lime'}).length;
+  sd.innerHTML=generalTop()+`<button type="button" class="resumen" data-ir="salud"><b>${cb.length}</b> camas<i></i><b>${sanas===cb.length?'todas':sanas}</b> sanas${crec?`<i></i><b>${crec}</b> creciendo`:''}<em>›</em></button>
   ${fuera.length?`<div class="sec">Fuera de la foto</div><div class="blist">${fuera.map(c=>{const k=cropState(c,false);return `<button type="button" data-crop="${esc(c.id)}"><span>${esc(c.nombre)}</span><span class="chip">${esc(k.info)}</span></button>`}).join('')}</div>`:''}
-  <p class="sub">Toca una cama en la foto para ver sus plantas, frutos, humedad y riego. Acerca con + y −, y arrastra para moverte.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-newcrop="1">+ Cultivo</button><button type="button" data-newzone="1">+ Zona</button></div>`;return}
+  <div class="pie"><span>Toca una cama en la foto para verla y anotar.</span><span><button type="button" class="x" data-newcrop="1">+ Cultivo</button><button type="button" class="x" data-newzone="1">+ Zona</button></span></div>`;return}
  const I=bedInfo(b),c=I.c,z=I.z,F=foto();
  const bx=b.w>=1?0:b.x/(1-b.w)*100,byy=b.h>=1?0:b.y/(1-b.h)*100;
  const nx=z?proxRiegos(z,8)[0]:null;const ur=z?I.zs.ur:null;
  const ks=c?S.cosechas.filter(k=>k.cultivo===c.id):[];const kg=ks.reduce((a,k)=>a+Number(k.kg||0),0);
  const lh=lastLectura('humedad');
  sd.innerHTML=`<h3><span><span class="zdot" style="background:${I.col}"></span>${esc(b.nombre)}${z?` · ${esc(z.nombre)}`:''}</span><button class="x" type="button" id="selClose">Cerrar</button></h3>
-  <h2 style="font-size:30px;line-height:1.05">${esc(c?c.nombre:'Sin cultivo')}</h2>
-  <div class="thumb" style="width:min(100%,calc(200px * ${(b.w*F.ar/b.h).toFixed(3)}));aspect-ratio:${(b.w*F.ar/b.h).toFixed(3)};background-image:url('${String(F.url).replace(/['\\]/g,'')}');background-size:${100/b.w}% ${100/b.h}%;background-position:${bx}% ${byy}%"></div>
-  <div class="kv"><div>Humedad del suelo<b>${I.hv!=null?num(I.hv)+'%':lh?num(lh.humedad)+'%':'—'}</b>${I.hv!=null?'en vivo':lh?'a mano, '+fmtD(lh.fecha):'sin sensor'}</div>
-   <div>Riego<b>${I.on?'Regando':ur?(I.zs.hace===0?'Hoy':I.zs.hace===1?'Ayer':'Hace '+I.zs.hace+' d'):'—'}</b>${nx?'próximo '+relDia(nx)+' '+esc(z.hora):'sin programa'}</div>
-   <div>Cosecha<b>${c?esc(I.k.info.replace('Cosecha ','')):'—'}</b>${I.k.pct!=null?num(I.k.pct)+'% del ciclo':c&&c.tipo==='perenne'?'temporada':'pon fecha de siembra'}</div>
-   <div>Cosechado<b>${num(kg,1)} kg</b>${ks.length} veces</div></div>
+  <div class="cab"><h2>${esc(c?c.nombre:'Sin cultivo')}</h2><div class="thumb" style="width:calc(104px * ${(b.w*F.ar/b.h).toFixed(3)});max-width:170px;aspect-ratio:${(b.w*F.ar/b.h).toFixed(3)};background-image:url('${String(F.url).replace(/['\\]/g,'')}');background-size:${100/b.w}% ${100/b.h}%;background-position:${bx}% ${byy}%"></div></div>
+  <div class="kv">${I.hv!=null||lh?`<div>Humedad del suelo<b>${I.hv!=null?num(I.hv)+'%':num(lh.humedad)+'%'}</b>${I.hv!=null?'en vivo':'a mano, '+fmtD(lh.fecha)}</div>`:''}
+   ${z?(I.on?`<div>Riego<b>Regando</b>ahora</div>`:ur?`<div>Último riego<b>${I.zs.hace===0?'Hoy':I.zs.hace===1?'Ayer':'Hace '+I.zs.hace+' d'}</b>${nx?'próximo '+esc(relDia(nx))+' '+esc(z.hora):'sin programa'}</div>`:`<div>Próximo riego<b>${nx?esc(relDia(nx)):'—'}</b>${nx?esc(z.hora)+' · '+num(z.minutos)+' min':'sin programa'}</div>`):''}
+   ${c?`<div>Cosecha<b>${esc(I.k.info.replace('Cosecha ',''))}</b>${I.k.pct!=null?num(I.k.pct)+'% del ciclo':c.tipo==='perenne'?(I.k.st==='lime'?'cosecha ahora':'según temporada'):`<button type="button" class="link" data-crop="${esc(c.id)}">poner fecha de siembra</button>`}</div>`:''}
+   ${kg?`<div>Cosechado<b>${num(kg,1)} kg</b>${ks.length} ${ks.length===1?'vez':'veces'}</div>`:''}</div>
   ${I.k.pct!=null?segBar(I.k.pct,I.col):''}
   <div class="sec">Etapa de las plantas</div><div class="steps">${I.E.map((e,i)=>`<button type="button" data-etapa="${i}" class="${i<I.ei?'done':i===I.ei?'now':''}">${e}</button>`).join('')}</div>
   <div class="sec">Salud</div><div class="opts">${Object.entries(SAL).map(([k,v])=>`<button type="button" data-salud="${k}" aria-pressed="${(b.salud||'sana')===k}">${v[0]}</button>`).join('')}</div>

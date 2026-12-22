@@ -84,7 +84,8 @@ function construir(){
   const st=cm.entidad&&h.HA.st[cm.entidad];const reciente=h.S.fotos.some(f=>f.camara===cm.id&&Date.now()-(f.ts||0)<864e5);
   foco(x+.1,1.82,z,cm.fuente==='ha'?(h.HA.ok&&st&&st.state!=='unavailable'?'ok':'off'):cm.fuente==='fotos'?(reciente?'ok':'sim'):'sim',cm.nombre,cm.fuente==='ha'?'Cámara de Home Assistant':cm.fuente==='fotos'?(reciente?'Foto de hoy':'Sin foto de hoy'):'Simulación')});
  // un ESP32 por zona: caja junto a la primera cama de la zona
- h.zonas().forEach(zn=>{const b=h.S.camas.find(x=>{const c=h.S.cultivos.find(k=>k.id===x.cultivo);return c&&c.zona==zn.n});if(!b)return;const x=(b.x+b.w-.5)*W3+.25,z=(b.y-.5)*D3+.2;
+ // solo se dibujan cuando ya hay Home Assistant: antes serían puros focos rojos de "sin conexión"
+ if(h.HA.ok||h.haUrl())h.zonas().forEach(zn=>{const b=h.S.camas.find(x=>{const c=h.S.cultivos.find(k=>k.id===x.cultivo);return c&&c.zona==zn.n});if(!b)return;const x=(b.x+b.w-.5)*W3+.25,z=(b.y-.5)*D3+.2;
   const bx=new T.Mesh(new T.BoxGeometry(.3,.2,.22),new T.MeshStandardMaterial({color:0x1d3b6b,roughness:.4}));bx.position.set(x,.5,z);bx.castShadow=true;root.add(bx);
   const pt=new T.Mesh(new T.CylinderGeometry(.03,.03,.4,6),new T.MeshStandardMaterial({color:0x555555}));pt.position.set(x,.2,z);root.add(pt);
   const ok=h.HA.ok&&(h.HA.st[zn.haH]||h.HA.st[zn.haV]);foco(x,.68,z,ok?'ok':'off','ESP32 '+zn.nombre.split('·')[0].trim(),ok?'Conectado':'Sin conexión')});
@@ -258,7 +259,7 @@ async function subirFoto(camId,file,stId){const h=H();const st=stId?$(stId):docu
 
 // eventos de la pestaña
 $('camFuente').onchange=()=>{$('camEnt').closest('label').hidden=$('camFuente').value!=='ha'};
-$('camForm').onsubmit=e=>{e.preventDefault();const h=H();h.put('camaras',h.uid(),{nombre:$('camNom').value.trim()||'Cámara',cama:$('camCama').value,fuente:$('camFuente').value,entidad:$('camEnt').value.trim()});$('camNom').value=''};
+$('camForm').onsubmit=e=>{e.preventDefault();const h=H();h.put('camaras',h.uid(),{nombre:$('camNom').value.trim()||'Cámara',cama:$('camCama').value,fuente:$('camFuente').value,entidad:$('camEnt').value.trim()});$('camNom').value='';e.target.closest('details').open=false};
 $('camGrid').addEventListener('change',e=>{const i=e.target.closest('[data-camfoto]');if(i&&i.files[0]){subirFoto(i.dataset.camfoto,i.files[0]);i.value=''}});
 $('camGrid').addEventListener('click',e=>{const h=H();const d=e.target.closest('[data-camdel]');if(d)h.del('camaras',d.dataset.camdel);const v=e.target.closest('[data-camver]');if(v&&v.dataset.camver){elegir(v.dataset.camver);$('v3d').scrollIntoView({behavior:'smooth',block:'center'})}});
 $('v3dCapas').addEventListener('click',e=>{const b=e.target.closest('[data-capa]');if(b){capa(b.dataset.capa);window.FX&&window.FX.play('tic')}});

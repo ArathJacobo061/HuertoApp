@@ -154,12 +154,15 @@ $('fReg').addEventListener('submit',e=>{e.preventDefault();const f=e.target,ts=D
  else put('bitacora',uid(),{tipo:f.tipo.value,fecha:f.fecha.value,texto:f.texto.value.trim(),humedad:f.humedad.value,temp:f.temp.value,ts});
  document.activeElement.blur();f.dataset.t='';renderReg()});
 $('fTar').addEventListener('submit',e=>{e.preventDefault();put('tareas',uid(),{texto:$('tTxt').value.trim(),vence:$('tVence').value,hecha:false,ts:Date.now()});$('tTxt').value='';$('tVence').value=''});
-$('autoR').addEventListener('click',()=>{const t=today();let n=0;
+// La llave de pilas riega sola: la app anota esos riegos sola, sin que haya que tocar nada.
+// Solo los últimos 3 días (para no inventar historia vieja) y solo si Home Assistant no está midiendo los riegos de verdad.
+function anotaLlave(){if(HA.ok)return 0;const t=today();let n=0;
  zonas().forEach(zo=>{if(!zo.dias||!zo.dias.length)return;const[h,m]=(zo.hora||'07:00').split(':').map(Number);
-  for(let i=13;i>=0;i--){const d=addD(parse(t),-i);const f=ymd(d);if(!zo.dias.includes(d.getDay()))continue;const at=new Date(d);at.setHours(h,m);if(at>new Date())continue;
+  for(let i=2;i>=0;i--){const d=addD(parse(t),-i);const f=ymd(d);if(!zo.dias.includes(d.getDay()))continue;const at=new Date(d);at.setHours(h,m+(Number(zo.minutos)||0));if(at>new Date())continue;
    if(S.riegos.some(r=>r.zona==zo.n&&r.fecha===f))continue;
    put('riegos',uid(),{zona:zo.n,fecha:f,minutos:zo.minutos,litros:Math.round(zo.minutos*(zo.flujo||0)*10)/10,nota:'Llave programada',ts:Date.now()});n++}});
- $('autoR').textContent=n?'Anotados '+n+' riegos':'Ya estaba al día'});
+ return n}
+setInterval(anotaLlave,10*60*1000);
 $('fHA').addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('ha-url',$('haUrl').value.trim());localStorage.setItem('ha-tok',$('haTok').value.trim())}catch(x){}$('haTok').value='';HA.intentos=0;HA.malToken=false;haConnect()});
 $('haOff').addEventListener('click',()=>{try{localStorage.removeItem('ha-tok')}catch(x){}clearTimeout(HA.t);HA.t=0;HA.msg='Sin configurar';HA.ok=false;const w=HA.ws;HA.ws=null;try{w&&w.close()}catch(x){}render()});
 $('fSens').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={};Object.keys(SENS_L).forEach(k=>o[k]=f[k].value.trim());document.activeElement.blur();put('ajustes','sensores',o)});

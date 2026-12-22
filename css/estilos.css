@@ -639,3 +639,56 @@ body.grande.consel #side{position:fixed;z-index:7;right:max(3vw,16px);top:84px;w
 .soltl .tsa{left:var(--sa,25%)}.soltl .tpo{left:var(--pu,75%)}
 .solres{padding:10px 12px;border-radius:12px;font-size:14px;margin:4px 0 6px;border:1px solid var(--edge)}
 .solres.bien{background:rgba(95,208,126,.12)}.solres.mal{background:rgba(242,184,75,.12)}
+
+/* ===== Pulido para el uso diario ===== */
+/* Hoy: la lista de pendientes del modo General */
+.hoyT{margin:14px 0 2px}
+.blist.hoy button{padding:10px 2px}
+.blist.hoy .lines{display:block;margin-top:1px}
+.blist.hoy button>span:first-child{display:grid;grid-template-columns:8px minmax(0,1fr);column-gap:10px;align-items:center}
+.blist.hoy .zdot{margin:0}
+.blist.hoy .lines{grid-column:2}
+.blist .empty{padding:10px 2px;margin:0}
+/* una sola línea con el resumen del huerto */
+.resumen{display:flex;align-items:center;gap:6px;width:100%;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--edge);font-weight:500;color:var(--mute);text-align:left;min-height:48px}
+.resumen b{color:var(--ink);font:700 17px Manrope,sans-serif}
+.resumen i{width:4px;height:4px;border-radius:50%;background:var(--mute);opacity:.5;margin:0 4px}
+.resumen em{margin-left:auto;font-style:normal;font-size:18px}
+.resumen:hover{background:rgba(255,255,255,.07)}
+.pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--edge);font-size:13px;color:var(--mute)}
+.pie>span:last-child{display:flex;gap:6px}
+.pie .x{min-height:36px;padding:0 12px;font-size:13px}
+.sub.nota{font-size:13px;margin:8px 0 0;line-height:1.45}
+/* Riego sin sensores: renglones compactos */
+.zgrid.sin .zrow{padding:8px 0}
+.zgrid.sin .zr-h{margin-bottom:2px}
+/* ficha de la cama: foto chiquita junto al nombre */
+.cab{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:2px 0 12px}
+.cab h2{font-size:30px;line-height:1.05;margin:6px 0 0}
+.cab .thumb{flex:none;margin:0;max-height:none}
+.kv:empty{display:none}
+/* etiquetas de las camas: caben más letras */
+.bed .tag{left:3px;top:3px;max-width:calc((100% + 10px) / var(--inv,1));padding:2px 8px 2px 6px;gap:4px;font-size:11.5px;letter-spacing:-.01em}
+.bed .tag i{width:7px;height:7px}
+/* celular: encabezado en un renglón, foto que no se come la pantalla, nada tapado por Anotar */
+@media(max-width:640px){
+ .bar{flex-wrap:wrap;row-gap:10px}
+ .bar .logo{font-size:19px}
+ .bar .tabs{order:0;width:auto;margin-left:auto}
+ .bar .tabs a{flex:none;padding:7px 12px;font-size:14px}
+ .tabs .lg{display:none}
+ #estado{margin-left:0}
+ #estTxt,#estado .sndbtn:not(#cfgBtn){display:none}
+ .viewer{width:min(100%,calc(70svh * var(--ar)));margin:0 auto}
+ #t-tablero{padding-bottom:88px}
+ .cab h2{font-size:26px}
+ .bed .tag{font-size:10.5px;padding:2px 6px 2px 5px;gap:3px;max-width:calc((100% + 16px) / var(--inv,1))}
+ .bed .tag i{width:6px;height:6px}
+}
+/* en General la etiqueta lleva solo el nombre: la etapa se ve al tocar la cama */
+.viewer[data-modo=estado] .bed .tag em{display:none}
+.addcam{margin-top:12px}
+.addcam summary{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--edge);cursor:pointer;font-weight:600;list-style:none}
+.addcam summary::-webkit-details-marker{display:none}
+.addcam[open] summary{margin-bottom:12px}
+.kv .link{display:block;padding:0;min-height:0;text-align:left;font-size:13px;margin-top:2px}
