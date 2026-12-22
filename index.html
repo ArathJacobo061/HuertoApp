@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1d11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi huerto">
+<title>Mi huerto</title>
+<meta name="claude:search" content="Tablero de un huerto casero sobre una foto aérea real: cada cama de cultivo está marcada sobre la imagen y al tocarla se acerca y muestra la salud de las plantas, la etapa, los frutos, la humedad y el riego. Se pueden dibujar y mover camas y cambiar la foto. Debajo hay clima, válvulas de riego, chat con el huerto, plan de la semana, registro y conexiones a Home Assistant. Parecido a un panel de agricultura inteligente o gemelo digital de un jardín.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="banner" id="banner"></div>
+
+<header class="wrap">
+  <div class="bar">
+   <div class="logo"><svg viewBox="0 0 32 32"><path d="M16 29V14" stroke="#c6f36b" stroke-width="2.4" stroke-linecap="round"/><path d="M16 16C16 9 11 4 4 4c0 7 5 12 12 12Z" fill="#5fd07e"/><path d="M16 14c0-6 4-10 12-10 0 7-5 11-12 10Z" fill="#c6f36b"/></svg>Mi huerto</div>
+   <nav class="tabs" aria-label="Pestañas"><a href="#tablero">Tablero</a><a href="#vista">Vista 3D y cámaras</a></nav>
+   <div id="estado"><span id="estTxt">Cargando datos…</span><button type="button" class="sndbtn" id="cfgBtn" title="Conexiones y ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="vh">Conexiones</span></button><button type="button" class="sndbtn" id="sndBtn" aria-pressed="true" title="Sonidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg><span class="vh">Sonidos</span></button></div>
+  </div>
+</header>
+<main id="t-tablero" class="tab on">
+<section class="hero" aria-label="Tu huerto">
+ <div class="wrap">
+  <div class="hello"><div id="fecha"></div><h1 id="saludo">Buenos días</h1></div>
+  <div class="modebar"><div class="seg modo" id="modo" role="group" aria-label="Qué quieres ver"><button type="button" data-m="estado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>General<span class="badge" id="modoN-estado" hidden></span></button><button type="button" data-m="riego"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>Riego<span class="badge" id="modoN-riego" hidden></span></button><button type="button" data-m="clima"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>Clima<span class="badge" id="modoN-clima" hidden></span></button><button type="button" data-m="salud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud<span class="badge" id="modoN-salud" hidden></span></button><button type="button" data-m="produccion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Producción<span class="badge" id="modoN-produccion" hidden></span></button></div>
+  <div class="areas" id="areas" aria-label="Áreas del huerto"></div></div>
+  <div class="stagewrap">
+   <div class="viewer" id="viewer">
+    <div class="stage" id="stage"><img id="foto" src="img/huerto-19.jpg" alt="Foto aérea del huerto" draggable="false"><div class="light" id="light"></div><div class="beds" id="beds"></div><div class="draft" id="draft"></div></div>
+    <div class="vtools">
+     <button class="glass pill" type="button" id="zIn" aria-label="Acercar">+</button><button class="glass pill" type="button" id="zOut" aria-label="Alejar">−</button><button class="glass pill" type="button" id="zAll">Ver todo</button><button class="glass pill" type="button" id="zFull">Pantalla completa</button>
+    </div>
+    <div class="vtools right">
+     <button class="glass pill" type="button" id="editBtn" aria-pressed="false">Editar camas</button><label class="glass pill filebtn" id="fotoBtn">Cambiar foto<input type="file" id="fotoIn" accept="image/*"></label>
+    </div>
+    <div class="vhint" id="vhint"></div>
+   </div>
+   <aside class="card side" id="side" aria-live="polite"></aside>
+  </div>
+ </div>
+</section>
+
+<!-- Las tarjetas viven aquí guardadas; cada modo las muestra en el panel junto a la foto -->
+<div class="wrap board" id="parking" hidden>
+ <div class="metrics">
+  <div class="card" id="cHum"><h3>Humedad del suelo <span id="humChip"></span></h3><div class="num" id="hum">—</div><div class="sub" id="humSub">Sin lecturas todavía</div></div>
+  <div class="card" id="cTemp"><h3>Temperatura <span id="tempChip"></span></h3><div class="num" id="temp">—</div><div class="sub" id="tempSub">Sin lecturas todavía</div></div>
+  <div class="card" id="cAgua"><h3>Agua usada <span class="chip c-water">7 días</span></h3><div class="num" id="agua">0<small>L</small></div><div class="spark" id="spark" title="Litros por día, últimos 14 días"></div></div>
+  <div class="card" id="cKg"><h3>Cosechado <span class="chip c-lime" id="anio"></span></h3><div class="num" id="kg">0<small>kg</small></div><div class="sub" id="kgSub"></div></div>
+ </div>
+
+ <div class="dash">
+  <div class="card" id="cWx"><h3>Clima en Mazatlán <span id="wxChip" class="chip"><span class="pulse"></span>Cargando</span></h3>
+   <div class="wx"><div class="num" id="wxT">—</div><div><div id="wxD" style="font-weight:600"></div><div class="sub" id="wxS"></div></div></div>
+   <div class="cells"><div>Humedad aire<b id="wxH">—</b></div><div>Viento<b id="wxW">—</b></div><div>Evaporación<b id="wxE">—</b></div></div>
+   <div class="week" id="wxWeek"></div>
+   <p class="tip" id="wxTip">Buscando el pronóstico…</p>
+  </div>
+
+  <div class="card" id="riegoCard"><h3>Riego <span id="haChip2" class="chip"></span></h3>
+   <div id="hoyR"></div>
+   <div id="valves"></div>
+   <button class="go" type="button" id="autoR" style="width:100%;margin-top:10px">Anotar riegos de la llave</button>
+   <div class="batt"><svg viewBox="0 0 46 24"><rect x="1" y="2" width="40" height="20" rx="4" fill="none" stroke="#eef5e9" stroke-width="2"/><rect x="42" y="8" width="3" height="8" rx="1" fill="#eef5e9"/><rect id="battFill" x="4" y="5" width="34" height="14" rx="2" fill="#5fd07e"/></svg><div><b>Llave de pilas</b><div class="sub" id="battSub" style="margin:0"></div></div></div>
+  </div>
+
+  <!-- Plan de la semana: oculto por ahora (el código sigue, para volver a mostrarlo quita "hidden") -->
+  <div class="card" hidden><h3>Plan de la semana</h3>
+   <ul class="list" id="plan"></ul>
+   <form class="row" id="fTar" style="margin:12px 0 0"><label class="g">Nueva tarea<input id="tTxt" required placeholder="Ej. abonar los cítricos"></label><label>Para<input type="date" id="tVence"></label><button>Agregar</button></form>
+  </div>
+
+  <div class="card reg" id="cReg"><h3>Anotar <span><button class="link" type="button" id="verTodo">Ver todo</button><button class="link" type="button" id="regX">Cerrar</button></span></h3>
+   <div class="seg" id="seg"><button type="button" data-f="riego" aria-pressed="true">Riego</button><button type="button" data-f="cosecha" aria-pressed="false">Cosecha</button><button type="button" data-f="nota" aria-pressed="false">Nota o lectura</button></div>
+   <form class="row" id="fReg"></form>
+   <ul class="list" id="feed"></ul>
+  </div>
+
+  <!-- Pregúntale a tu huerto: oculto por ahora -->
+  <div class="card chat" hidden><h3>Pregúntale a tu huerto</h3>
+   <div class="msgs" id="msgs"></div>
+   <div class="quick" id="quick"><button class="pill" type="button">¿Riego hoy o espero?</button><button class="pill" type="button">¿Qué siembro este mes?</button><button class="pill" type="button">Resume cómo va mi huerto</button></div>
+   <form class="ask" id="fAsk"><input class="grow" id="q" placeholder="Pregunta sobre cultivos, riego o plagas…" autocomplete="off" aria-label="Pregunta"><button class="go" id="qBtn">Enviar</button></form>
+  </div>
+
+  <!-- Conexiones: oculto por ahora -->
+  <div class="card span3" id="cConn" hidden><h3>Conexiones <button class="link" type="button" id="cfgX">Cerrar</button></h3>
+   <div class="conns" id="conns"></div>
+   <div class="cfg">
+    <details id="haBox"><summary>Configurar Home Assistant</summary>
+     <form id="fHA" style="display:grid;gap:8px;margin-top:8px">
+      <label>Dirección<input id="haUrl" placeholder="http://homeassistant.local:8123" autocomplete="off"></label>
+      <label>Token de acceso de larga duración<input id="haTok" type="password" autocomplete="off" placeholder="Perfil > Seguridad > Crear token"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="go">Conectar</button><button type="button" id="haOff">Desconectar</button></div>
+      <p class="sub" style="margin:0">El token se guarda solo en este navegador, nunca en la nube.</p>
+     </form></details>
+    <details><summary>Sensores generales</summary><form id="fSens" style="display:grid;gap:8px;margin-top:8px"></form></details>
+   </div>
+  </div>
+ </div>
+</div>
+
+</main>
+
+<main id="t-vista" class="tab">
+ <div class="wrap" style="padding-bottom:48px">
+  <div class="hello"><div>Tu huerto como gemelo digital</div><h1>Vista 3D y cámaras</h1></div>
+  <div class="v3wrap">
+   <div class="v3d" id="v3d">
+    <div class="v3msg" id="v3dMsg"></div>
+    <div class="v3labels" id="v3dLabels"></div>
+    <div class="vtools"><button class="glass pill" type="button" id="v3dIn" aria-label="Acercar">+</button><button class="glass pill" type="button" id="v3dOut" aria-label="Alejar">−</button><button class="glass pill" type="button" id="v3dReset">Vista general</button></div>
+    <div class="vtools capas" id="v3dCapas" role="group" aria-label="Capas"><button class="glass pill" type="button" data-capa="normal" aria-pressed="true">Normal</button><button class="glass pill" type="button" data-capa="humedad" aria-pressed="false">Humedad</button><button class="glass pill" type="button" data-capa="salud" aria-pressed="false">Salud</button><button class="glass pill" type="button" data-capa="temp" aria-pressed="false">Temperatura</button></div>
+    <div class="leyenda3" id="v3dLeyenda" hidden></div>
+    <div class="vtools right sol"><span class="chip" id="v3dHora"></span><label class="glass pill" style="flex-direction:row;gap:8px;align-items:center">Hora<input type="range" id="v3dHoraIn" min="5" max="24" step="0.25" value="24" aria-label="Simular hora del día (al final: ahora)"></label></div>
+   </div>
+   <aside class="card side" id="v3dSide"></aside>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h3>Cámaras <span class="sub" style="margin:0">Fotos del celular, cámaras de Home Assistant o simulación</span></h3>
+   <form class="row" id="camForm">
+    <label class="g">Nombre<input id="camNom" placeholder="Ej. Cámara tomates"></label>
+    <label>Cama<select id="camCama"></select></label>
+    <label>Fuente<select id="camFuente"><option value="fotos">Fotos desde el celular</option><option value="ha">Cámara de Home Assistant</option><option value="sim">Simulación</option></select></label>
+    <label hidden>Entidad<input id="camEnt" placeholder="camera.huerto_tomates" autocomplete="off"></label>
+    <button class="go">Agregar cámara</button>
+   </form>
+   <div class="camgrid" id="camGrid"></div>
+  </div>
+ </div>
+</main>
+
+<button class="fab go" type="button" id="fab" aria-label="Anotar riego, cosecha o nota"><span aria-hidden="true">+</span> Anotar</button>
+<div id="cfgDlg" class="dlg" role="dialog" aria-modal="true" aria-label="Conexiones"><div class="dlgin" id="cfgIn"></div></div>
+<div id="regDlg" class="dlg" role="dialog" aria-modal="true" aria-label="Anotar"><div class="dlgin" id="regIn"></div></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="card" id="sheetIn"></div></div>
+
+<script src="js/app.js"></script>
+<script src="js/vista3d.js"></script>
+<script src="js/metas.js"></script>
+<script src="js/clima.js"></script>
+<script src="js/efectos.js"></script>
+</body>
+</html>
