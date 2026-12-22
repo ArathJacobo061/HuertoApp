@@ -142,5 +142,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],
 // para la pestaña Cosechar: cada lote que ya brotó, con su fecha de cosecha
 function porCosechar(){return lotes().filter(l=>estado(l).k!=='tarde').map(l=>({id:l.cultivo,n:Number(l.n)||0,donde:estado(l).k!=='crece'?'germinando '+(l.donde==='mezcla'?'en mezcla':'en esponja'):l.donde==='torre'?'en '+((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre):(DONDE[l.donde]||'').toLowerCase(),fecha:addD(parse(l.fecha),ciclo(l.cultivo)),pct:estado(l).pct}))}
 const tiene=id=>H().S.lotes.some(l=>l.cultivo===id);
-window.PLANTAS={panel,avisos,torres,porCosechar,tiene};
+// cómo se siembra cada planta: [dónde empieza, a dónde va, días hasta trasplantar]
+const COMO={lechuga:['esponja','torre',21],lechuga_romana:['esponja','torre',21],lechuga_bola:['esponja','torre',21],espinaca:['esponja','torre',21],cilantro:['esponja','torre',21],
+ fresa:['esponja','torre',45],apio:['esponja','torre',50],brocoli:['esponja','torre',28],tomate:['esponja','cama',35],chile:['esponja','cama',45],chile_serrano:['esponja','cama',45],
+ zanahoria:['cama'],rabano:['cama'],papa:['cama'],cebolla:['cama'],cebolla_morada:['cama'],cebolla_cambray:['cama'],calabacita:['cama'],pepino:['cama']};
+const como=id=>COMO[id]||['esponja','cama',30];
+const libresTorres=()=>torres().reduce((a,t)=>a+Math.max(0,t.hoyos-enTorre(t).reduce((s,x)=>s+Number(x.n||0),0)),0);
+// lo que ya está listo para pasar de la esponja a la torre o al huerto
+function pendTras(){return lotes().filter(l=>['esponja','mezcla'].includes(l.donde)&&l.brote&&como(l.cultivo)[2]&&dias(l.fecha)>=como(l.cultivo)[2]).map(l=>({l,a:como(l.cultivo)[1]==='torre'&&libresTorres()?'torre':'cama'}))}
+window.PLANTAS={panel,avisos,torres,porCosechar,tiene,como,pendTras,libresTorres};
 }
