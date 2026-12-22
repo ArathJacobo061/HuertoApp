@@ -544,3 +544,35 @@ button.cargando{opacity:.7;cursor:progress}
 .qs-c button{padding:3px 8px;font-size:12px}
 .qs-f{grid-template-columns:64px 1fr;padding:5px 0;border-top:1px solid var(--edge)}
 .qs-f:first-of-type{border-top:0}
+/* modo Clima: dibujo del sol sobre el huerto (visto desde arriba, norte arriba) */
+.solbox{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:center;margin:4px 0 4px}
+.solsvg{width:100%;max-width:380px;display:block;margin:0 auto;touch-action:none;cursor:crosshair;user-select:none}
+.solsvg .cielo{fill:rgba(124,200,255,.06);stroke:rgba(255,255,255,.35);stroke-width:1.5}
+.solsvg .anillo{fill:none;stroke:rgba(255,255,255,.12);stroke-dasharray:2 5}
+.solsvg .grado{fill:var(--mute);font-size:9px}
+.solsvg .tick{stroke:rgba(255,255,255,.4);stroke-width:1.2}
+.solsvg .cardi{fill:var(--ink);font:800 17px Manrope,sans-serif;text-anchor:middle}
+.solsvg .cardi.norte{fill:var(--coral)}
+.solsvg .marco{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.5}
+.solsvg .flecha{fill:var(--lime)}
+.solsvg .est{fill:none;stroke-width:1.5;stroke-dasharray:3 5}
+.solsvg .ver{stroke:#ff9f7c;fill:#ff9f7c}.solsvg .inv{stroke:#7cc8ff;fill:#7cc8ff}
+.solsvg polyline.ver,.solsvg polyline.inv{fill:none}
+.solsvg .mini{font-size:10px;font-weight:600;stroke:none}
+.solsvg .cam{fill:none;stroke:#f2b84b;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.solsvg .hz{stroke:#0d1d11;stroke-width:2}.solsvg .hz.sale{fill:#ffd25a}.solsvg .hz.pone{fill:#ff7a5c}
+.solsvg .rayo{stroke:rgba(255,210,90,.55);stroke-width:1.5;stroke-dasharray:4 4}
+.solsvg .sombra{stroke:rgba(0,0,0,.6);stroke-width:7;stroke-linecap:round}
+.solsvg .halo{fill:rgba(255,210,90,.28)}.solsvg .astro{fill:#ffd25a;stroke:#fff3c4;stroke-width:1.5}
+.solsvg .noche{fill:var(--mute);font-size:11px;text-anchor:middle}
+.solinfo{display:grid;gap:10px;font-size:14px;line-height:1.4}
+.solinfo>div{display:flex;gap:8px;align-items:baseline}
+.solinfo>div:first-child{display:grid;gap:0}.solinfo>div:first-child b{font:700 22px Manrope,sans-serif}.solinfo small{color:var(--mute);font-size:12px}
+.solinfo .pt{flex:none;width:10px;height:10px;border-radius:50%;transform:translateY(1px)}
+.solinfo .pt.sale{background:#ffd25a}.solinfo .pt.pone{background:#ff7a5c}.solinfo .pt.alto{background:#f2b84b;border-radius:2px}
+.solinfo .enhuerto{display:block;padding:10px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--edge);color:var(--mute);font-size:13px}
+.solinfo .enhuerto b{color:var(--ink)}
+.solctl{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(96px,auto);gap:6px 12px;align-items:center;font-size:13px;color:var(--mute);margin-top:10px}
+.solctl input[type=range]{width:100%}
+.solctl b{color:var(--ink);font-size:13px;text-align:right}
+@media(max-width:640px){.solbox{grid-template-columns:minmax(0,1fr)}}

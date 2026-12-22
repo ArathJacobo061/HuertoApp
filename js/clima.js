@@ -1,25 +1,44 @@
 // Modo Clima: temperatura, sol (salida, puesta, horas de luz, UV), humedad, viento, lluvia,
 // pronóstico de 5 días y avisos para el huerto. Con internet usa Open-Meteo en vivo;
-// sin internet (dentro de Claude) usa promedios de Mazatlán. El sol se calcula aquí mismo.
+// sin internet (dentro de Claude) usa promedios del mes. El sol se calcula aquí mismo, con un dibujo
+// interactivo de por dónde sale y se mete sobre tu huerto.
 {
 const H=()=>window.HUERTO;
 const{lat:LAT,lon:LON,tz:TZ}=window.HUERTO.LUGAR;
-// promedios aproximados por mes en Mazatlán
-const N={max:[26,26,27,28,30,31,32,32,32,31,29,27],min:[16,16,17,18,21,25,26,26,26,24,20,17],uv:[6,7,9,10,11,11,11,11,10,9,7,6],
- hum:[68,67,68,70,72,74,76,77,77,73,68,68],et0:[3,3.6,4.3,5,5.4,5.2,4.8,4.6,4.4,4.2,3.5,2.9],viento:[12,13,14,14,13,11,10,10,10,10,11,11],
- lluvia:[15,5,2,1,1,30,170,230,230,70,20,20]};
+// promedios aproximados por mes en Culiacán (normales climatológicas, redondeadas)
+const N={max:[28,30,32,34,37,38,36,36,35,35,32,29],min:[11,11,13,15,19,24,25,25,24,21,16,12],uv:[6,7,9,10,11,12,11,11,10,8,7,5],
+ hum:[64,60,55,52,53,62,73,76,75,68,63,65],et0:[3.1,3.9,5.1,6.2,7.1,7,5.8,5.3,5,4.6,3.6,2.9],viento:[9,10,11,12,12,11,9,9,8,8,8,8],
+ lluvia:[20,9,4,2,2,25,165,190,150,50,20,25]};
 const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const rad=Math.PI/180;
-// salida y puesta del sol (fórmula de la NOAA)
-function sol(d){const ini=Date.UTC(d.getUTCFullYear(),0,1),n=Math.floor((d-ini)/864e5)+1,g=2*Math.PI/365*(n-1);
- const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
- const dc=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
- const ha=Math.acos(Math.cos(90.833*rad)/(Math.cos(LAT*rad)*Math.cos(dc))-Math.tan(LAT*rad)*Math.tan(dc))/rad;
- const base=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
- // el día local de Mazatlán (UTC-7) cae casi entero en la misma fecha UTC a mediodía
- const sale=new Date(base+(720-4*(LON+ha)-eq)*6e4),pone=new Date(base+(720-4*(LON-ha)-eq)*6e4);
- return{sale,pone,alt:90-Math.abs(LAT-dc/rad)}}
+// ===== El sol (algoritmo de la NOAA, exacto a un par de minutos) =====
+// minutos de diferencia con UTC en la zona del huerto (Sinaloa: -420, sin horario de verano)
+function offMin(d){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:TZ,timeZoneName:'longOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName').value;const m=p.match(/([+-])(\d\d):?(\d\d)?/);return m?(m[1]==='-'?-1:1)*(+m[2]*60+ +(m[3]||0)):0}catch(e){return Math.round(LON/15)*60}}
+const fechaLocal=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(d); // 'AAAA-MM-DD' en la hora del huerto
+function medianoche(f){const[a,b,c]=f.split('-').map(Number),u=Date.UTC(a,b-1,c);return u-offMin(new Date(u+12*36e5))*6e4}
+const otroDia=(f,n)=>{const[a,b,c]=f.split('-').map(Number);return new Date(Date.UTC(a,b-1,c+n)).toISOString().slice(0,10)};
+// altura (grados sobre el horizonte) y rumbo (grados desde el norte, en sentido del reloj) del sol en un momento
+function posSol(d){const jd=d/864e5+2440587.5,T=(jd-2451545)/36525;
+ const L0=((280.46646+T*(36000.76983+T*.0003032))%360+360)%360,M=357.52911+T*(35999.05029-.0001537*T),e=.016708634-T*(.000042037+.0000001267*T);
+ const C=Math.sin(M*rad)*(1.914602-T*(.004817+.000014*T))+Math.sin(2*M*rad)*(.019993-.000101*T)+Math.sin(3*M*rad)*.000289;
+ const om=125.04-1934.136*T,lam=L0+C-.00569-.00478*Math.sin(om*rad);
+ const eps=23+(26+(21.448-T*(46.815+T*(.00059-T*.001813)))/60)/60+.00256*Math.cos(om*rad);
+ const dec=Math.asin(Math.sin(eps*rad)*Math.sin(lam*rad)),y=Math.tan(eps*rad/2)**2;
+ const eqt=4/rad*(y*Math.sin(2*L0*rad)-2*e*Math.sin(M*rad)+4*e*y*Math.sin(M*rad)*Math.cos(2*L0*rad)-.5*y*y*Math.sin(4*L0*rad)-1.25*e*e*Math.sin(2*M*rad));
+ const tst=(((d/6e4)%1440+eqt+4*LON)%1440+1440)%1440,ha=(tst/4-180)*rad,la=LAT*rad;
+ const z=Math.acos(Math.max(-1,Math.min(1,Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha))));
+ return{alt:90-z/rad,az:(Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(la)-Math.tan(dec)*Math.cos(la))/rad+540)%360}}
+// todo un día local: camino del sol cada 2 min, salida, puesta, punto más alto y horas de luz
+let CACHE={};
+function diaSol(f){if(CACHE[f])return CACHE[f];if(Object.keys(CACHE).length>40)CACHE={};
+ const m0=medianoche(f),pts=[],H0=-.833;let sale=null,pone=null,alto=null;
+ for(let i=0;i<=1440;i+=2){const t=m0+i*6e4,p={t,...posSol(t)};pts.push(p);if(!alto||p.alt>alto.alt)alto=p;const a=pts[pts.length-2];
+  if(a&&a.alt<H0&&p.alt>=H0&&!sale){const k=(H0-a.alt)/(p.alt-a.alt);sale={t:a.t+k*(t-a.t),az:a.az+k*(p.az-a.az)}}
+  if(a&&a.alt>=H0&&p.alt<H0){const k=(H0-a.alt)/(p.alt-a.alt);pone={t:a.t+k*(t-a.t),az:a.az+k*(p.az-a.az)}}}
+ return CACHE[f]={f,m0,pts,sale,pone,alto,luz:sale&&pone?(pone.t-sale.t)/36e5:0}}
+// salida y puesta del día local de `d` (antes tomaba el día UTC y después de las 5 pm daba los de mañana)
+function sol(d){const D=diaSol(fechaLocal(d));return{sale:new Date(D.sale?D.sale.t:+d),pone:new Date(D.pone?D.pone.t:+d),alt:D.alto.alt}}
 const hm=d=>d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:TZ});
 
 function datos(){const W=H().WX(),t=new Date(),m=t.getMonth(),h=t.getHours()+t.getMinutes()/60;
@@ -63,10 +82,11 @@ function panel(){const {esc,num,WMO,haNum,sens,lastLectura}=H();const D=datos();
  const desc=D.code!=null?(WMO[D.code]||''):(D.vivo?'':'Promedio de '+MESL[t.getMonth()]);
  const uv=D.uv??D.uvMax;
  const dias=D.dias.map((d,i)=>{const dd=new Date(d.f+'T12:00');return `<div class="cd"><small>${i?DIAS[dd.getDay()]:'Hoy'}</small><span class="lluv"><i style="height:${d.prob||0}%"></i></span><b>${d.prob!=null?d.prob+'%':''}</b><span class="rng"><i style="bottom:${(d.min-5)/35*100}%;height:${(d.max-d.min)/35*100}%"></i></span><em>${Math.round(d.max)}°<br><small>${d.min!=null?Math.round(d.min)+'°':''}</small></em></div>`}).join('');
- return `<h3>Clima en Mazatlán <span class="chip ${D.vivo?'c-ok':''}">${D.vivo?'<span class="pulse on"></span>En vivo':'Promedios del mes'}</span></h3>
+ return `<h3>Clima en ${esc(H().LUGAR.nombre)} <span class="chip ${D.vivo?'c-ok':''}">${D.vivo?'<span class="pulse on"></span>En vivo':'Promedios del mes'}</span></h3>
  <div class="chero">${arco}<div><div class="num">${num(D.now,1)}<small>°C</small></div><div style="font-weight:600">${esc(desc)}</div>
   <div class="sub" style="margin:2px 0 0">${D.vivo&&D.sens!=null?'Se siente como '+num(D.sens)+'° · ':''}Máx ${num(D.max)}° · Mín ${D.min!=null?num(D.min)+'°':'—'}${ta!=null?` · Sensor del huerto ${num(ta,1)}°`:''}</div>
   <div class="sub" style="margin:6px 0 0">☀️ ${dia?'Sol arriba':'Ya es de noche'} · ${Math.floor(dur)} h ${Math.round(dur%1*60)} min de luz${D.solH!=null?` · ${num(D.solH,1)} h de sol directo`:''}</div></div></div>
+ <div class="sec">El sol sobre tu huerto</div>${solHTML()}
  <div class="cbars">
   ${barra('Temperatura',D.max,{min:5,max:40,desde:D.min,uni:'°',txt:`${D.min!=null?num(D.min)+'° – ':''}${num(D.max)}°`})}
   ${barra('Índice UV',uv,{min:0,max:12,grad:'linear-gradient(90deg,#5fd07e,#e6d36b 30%,#f2b84b 50%,#ff7a5c 75%,#c6a0ff)',txt:uv!=null?num(uv)+' · '+uvTxt(uv):'—'})}
@@ -78,6 +98,93 @@ function panel(){const {esc,num,WMO,haNum,sens,lastLectura}=H();const D=datos();
  </div>
  <div class="sec">Próximos 5 días</div><div class="cdias">${dias}</div>
  <div class="sec">Avisos para el huerto</div><ul class="alertas">${avisos(D).map(a=>`<li class="${a[0]}"><b>${esc(a[1])}</b><span>${esc(a[2])}</span></li>`).join('')}</ul>
- <p class="sub" style="margin:8px 0 0">${D.vivo?'Datos en vivo de Open-Meteo, se actualizan cada 10 minutos. El sol se calcula para tu huerto.':'Dentro de Claude no se puede leer el clima de internet: estos son promedios de '+MESL[t.getMonth()]+' en Mazatlán. Abierta desde tu compu o Home Assistant se ve en vivo. El sol sí es exacto: se calcula aquí.'}</p>`}
-window.CLIMA={panel,sol,datos};
+ <p class="sub" style="margin:8px 0 0">${D.vivo?'Datos en vivo de Open-Meteo, se actualizan cada 10 minutos. El sol se calcula para tu huerto.':'Dentro de Claude no se puede leer el clima de internet: estos son promedios de '+MESL[t.getMonth()]+' en '+esc(H().LUGAR.nombre)+'. Abierta desde tu compu o Home Assistant se ve en vivo. El sol sí es exacto: se calcula aquí.'}</p>`}
+
+// ===== Dibujo interactivo: por dónde sale y se mete el sol sobre tu huerto (visto desde arriba, norte arriba) =====
+const RUMBOS=['norte','norte-noreste','noreste','este-noreste','este','este-sureste','sureste','sur-sureste','sur','sur-suroeste','suroeste','oeste-suroeste','oeste','oeste-noroeste','noroeste','norte-noroeste'];
+const rumbo=az=>RUMBOS[Math.round((az%360+360)%360/22.5)%16];
+// estado del dibujo: fecha y hora simuladas (null = hoy / ahora) y giro de la foto mientras se arrastra
+const SIM={f:null,hora:null,ori:null,play:0};
+const ORI=()=>{if(SIM.ori!=null)return SIM.ori;const a=H().S.ajustes.find(x=>x.id==='orientacion');return a?Number(a.grados)||0:0};
+// lado de la foto (como la ves en pantalla) que mira hacia un rumbo
+const lado=az=>['arriba','a la derecha','abajo','a la izquierda'][Math.round(((az-ORI())%360+360)%360/90)%4];
+const durTxt=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+m%60+' min'};
+const fechaTxt=f=>{const[a,b,c]=f.split('-').map(Number);return c+' de '+MESL[b-1]};
+const hoyF=()=>fechaLocal(new Date());
+function momento(D){const hoy=hoyF();return SIM.hora!=null?D.m0+SIM.hora*36e5:D.f===hoy?Date.now():D.alto.t}
+const C0=180,R=132;
+const xy=(az,alt)=>{const r=R*(90-Math.max(0,alt))/90,a=az*rad;return[C0+r*Math.sin(a),C0-r*Math.cos(a)]};
+const pts2=ps=>ps.filter(p=>p.alt>-.833).map(p=>xy(p.az,p.alt).map(n=>n.toFixed(1)).join(',')).join(' ');
+function solSVG(){const h=H(),F=h.foto(),f=SIM.f||hoyF(),D=diaSol(f),ori=ORI(),t=momento(D),P=posSol(t),anio=f.slice(0,4);
+ const ver=diaSol(anio+'-06-21'),inv=diaSol(anio+'-12-21');
+ let g='';
+ // anillos de altura y marcas cada 15°
+ g+=`<circle cx="${C0}" cy="${C0}" r="${R}" class="cielo"/>`+[30,60].map(a=>`<circle cx="${C0}" cy="${C0}" r="${(R*(90-a)/90).toFixed(1)}" class="anillo"/><text x="${C0+4}" y="${(C0-R*(90-a)/90+11).toFixed(1)}" class="grado">${a}°</text>`).join('');
+ for(let a=0;a<360;a+=15){const k=a%90?a%45?5:9:13,s=Math.sin(a*rad),c=Math.cos(a*rad);g+=`<line x1="${(C0+R*s).toFixed(1)}" y1="${(C0-R*c).toFixed(1)}" x2="${(C0+(R+k)*s).toFixed(1)}" y2="${(C0-(R+k)*c).toFixed(1)}" class="tick"/>`}
+ g+=[['N',0],['E',90],['S',180],['O',270]].map(([n,a])=>{const[x,y]=[C0+(R+28)*Math.sin(a*rad),C0-(R+28)*Math.cos(a*rad)];return `<text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" class="cardi ${n==='N'?'norte':''}">${n}</text>`}).join('');
+ // la foto de tu huerto, girada según hacia dónde apunta
+ const L=112,w=F.ar>=1?L:L*F.ar,hh=F.ar>=1?L/F.ar:L,x0=C0-w/2,y0=C0-hh/2;
+ g+=`<g transform="rotate(${ori} ${C0} ${C0})"><clipPath id="solClip"><rect x="${x0}" y="${y0}" width="${w}" height="${hh}" rx="6"/></clipPath>
+  <image href="${h.esc(F.url)}" x="${x0}" y="${y0}" width="${w}" height="${hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#solClip)"/>
+  <rect x="${x0}" y="${y0}" width="${w}" height="${hh}" rx="6" class="marco"/>
+  <path d="M${C0-7} ${y0-4}L${C0} ${y0-14}L${C0+7} ${y0-4}Z" class="flecha"/></g>`;
+ // camino del sol en verano, invierno y el día elegido
+ g+=`<polyline points="${pts2(ver.pts)}" class="est ver"/><polyline points="${pts2(inv.pts)}" class="est inv"/>`;
+ if(ver.sale){const[x,y]=xy(ver.sale.az,0);g+=`<text x="${(x+6).toFixed(1)}" y="${(y-6).toFixed(1)}" class="mini ver">21 jun</text>`}
+ if(inv.sale){const[x,y]=xy(inv.sale.az,0);g+=`<text x="${(x+6).toFixed(1)}" y="${(y+14).toFixed(1)}" class="mini inv">21 dic</text>`}
+ g+=`<polyline points="${pts2(D.pts)}" class="cam"/>`;
+ // salida y puesta
+ for(const[k,o]of[['sale',D.sale],['pone',D.pone]]){if(!o)continue;const[x,y]=xy(o.az,0);g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" class="hz ${k}"/>`}
+ // el sol en el momento elegido, su rayo y la sombra que hace una planta
+ if(P.alt>0){const[sx,sy]=xy(P.az,P.alt),lg=Math.min(R-12,26/Math.tan(Math.max(P.alt,4)*rad)),ex=C0-lg*Math.sin(P.az*rad),ey=C0+lg*Math.cos(P.az*rad);
+  g+=`<line x1="${C0}" y1="${C0}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="sombra"/><line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${C0}" y2="${C0}" class="rayo"/>
+   <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="15" class="halo"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9" class="astro"/>`}
+ else g+=`<text x="${C0}" y="${C0+R-22}" class="noche">De noche · el sol está bajo el horizonte</text>`;
+ return `<svg class="solsvg" id="solSvg" viewBox="0 0 360 360" role="img" aria-label="Recorrido del sol sobre tu huerto, visto desde arriba con el norte arriba">${g}</svg>`}
+function solInfo(){const f=SIM.f||hoyF(),D=diaSol(f),ay=diaSol(otroDia(f,-1)),t=momento(D),P=posSol(t),hoy=f===hoyF();
+ if(!D.sale||!D.pone)return '<p class="sub">No se pudo calcular el sol para esta fecha.</p>';
+ const dif=Math.round((D.luz-ay.luz)*60);
+ return `<div><small>${hoy?'Hoy':fechaTxt(f)}</small><b>${durTxt(D.luz)} de luz</b><span class="sub">${dif?Math.abs(dif)+' min '+(dif>0?'más':'menos')+' que el día anterior':'igual que el día anterior'}</span></div>
+  <div><i class="pt sale"></i><span>Sale a las <b>${hm(new Date(D.sale.t))}</b> por el <b>${rumbo(D.sale.az)}</b> (${Math.round(D.sale.az)}°)</span></div>
+  <div><i class="pt pone"></i><span>Se mete a las <b>${hm(new Date(D.pone.t))}</b> por el <b>${rumbo(D.pone.az)}</b> (${Math.round(D.pone.az)}°)</span></div>
+  <div><i class="pt alto"></i><span>A las ${hm(new Date(D.alto.t))} sube a <b>${Math.round(D.alto.alt)}°</b> hacia el ${rumbo(D.alto.az)}</span></div>
+  <div class="enhuerto">${P.alt>0?`A las <b>${hm(new Date(t))}</b> el sol está al ${rumbo(P.az)} a ${Math.round(P.alt)}° de altura: le pega ${lado(P.az)} de tu foto y la sombra cae ${lado(P.az+180)}.`:`El sol sale ${lado(D.sale.az)} de tu foto y se mete ${lado(D.pone.az)}.`}
+   Las plantas altas (tomate, chile, frutales) van ${lado(0)} de la foto (el norte) para no taparle el sol a las bajitas.</div>`}
+function solHTML(){const f=SIM.f||hoyF(),D=diaSol(f),ori=ORI(),hoy=hoyF(),diaN=Math.round((Date.parse(f)-Date.parse(f.slice(0,4)+'-01-01'))/864e5);
+ const hora=SIM.hora!=null?SIM.hora:(momento(D)-D.m0)/36e5;
+ return `<div class="solbox" id="solBox"><div id="solDib">${solSVG()}</div><div class="solinfo" id="solInfo">${solInfo()}</div></div>
+ <div class="solctl">
+  <span>Hora</span><input type="range" data-sol="hora" min="0" max="24" step="0.0833" value="${hora.toFixed(2)}" aria-label="Hora del día"><b id="solHora">${hm(new Date(momento(D)))}</b>
+  <span>Fecha</span><input type="range" data-sol="dia" min="0" max="364" step="1" value="${diaN}" aria-label="Día del año"><b id="solFecha">${f===hoy?'Hoy':fechaTxt(f)}</b>
+  <span>Tu foto</span><input type="range" data-sol="ori" min="0" max="355" step="5" value="${ori}" aria-label="Hacia dónde apunta la parte de arriba de la foto"><b id="solOri">↑ ${rumbo(ori)}</b>
+ </div>
+ <div class="opts" style="margin:8px 0 2px"><button type="button" data-solbtn="play">${SIM.play?'■ Parar':'▶ Ver el día'}</button><button type="button" data-solbtn="ahora">Ahora</button><button type="button" data-solbtn="ver">Verano (21 jun)</button><button type="button" data-solbtn="inv">Invierno (21 dic)</button></div>
+ <p class="sub" style="margin:4px 0 0">Arrastra sobre la línea del sol para moverlo. La flechita verde marca la parte de arriba de tu foto: gira "Tu foto" hasta que apunte hacia donde de verdad mira tu huerto (con la brújula del celular). ${ori?'':'Por ahora se supone que mira al norte.'}</p>`}
+// redibuja solo el dibujo y los textos, sin tocar los controles que se están moviendo
+function solRedibuja(){const dib=document.getElementById('solDib');if(!dib)return;const f=SIM.f||hoyF(),D=diaSol(f),ori=ORI();
+ dib.innerHTML=solSVG();document.getElementById('solInfo').innerHTML=solInfo();
+ const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};set('solHora',hm(new Date(momento(D))));set('solFecha',f===hoyF()?'Hoy':fechaTxt(f));set('solOri','↑ '+rumbo(ori));
+ const hr=document.querySelector('[data-sol=hora]');if(hr&&document.activeElement!==hr)hr.value=((momento(D)-D.m0)/36e5).toFixed(2);
+ const dr=document.querySelector('[data-sol=dia]');if(dr&&document.activeElement!==dr)dr.value=Math.round((Date.parse(f)-Date.parse(f.slice(0,4)+'-01-01'))/864e5);
+ const pb=document.querySelector('[data-solbtn=play]');if(pb)pb.textContent=SIM.play?'■ Parar':'▶ Ver el día'}
+function solPara(){clearInterval(SIM.play);SIM.play=0}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sol;if(!k)return;const v=Number(e.target.value);
+ if(k==='hora'){solPara();SIM.hora=v}
+ else if(k==='dia'){const a=(SIM.f||hoyF()).slice(0,4),f=new Date(Date.UTC(+a,0,1+v)).toISOString().slice(0,10);SIM.f=f===hoyF()?null:f}
+ else if(k==='ori')SIM.ori=v;
+ solRedibuja()});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.sol==='ori'){const g=Number(e.target.value);SIM.ori=null;H().put('ajustes','orientacion',{grados:g})}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-solbtn]');if(!b)return;const k=b.dataset.solbtn,a=hoyF().slice(0,4);
+ if(k==='play'){if(SIM.play){solPara()}else{const D=diaSol(SIM.f||hoyF());if(!D.sale)return;let h=(D.sale.t-D.m0)/36e5-.25;const fin=(D.pone.t-D.m0)/36e5+.25;
+  SIM.play=setInterval(()=>{h+=.05;SIM.hora=h;if(h>=fin){solPara();SIM.hora=null}solRedibuja()},40)}}
+ else{solPara();if(k==='ahora'){SIM.f=null;SIM.hora=null}else{SIM.f=a+(k==='ver'?'-06-21':'-12-21');SIM.hora=null}}
+ solRedibuja()});
+// arrastrar el dedo o el ratón sobre el camino del sol mueve la hora
+{let arr=false;const mover=e=>{const sv=e.target.closest&&e.target.closest('#solSvg');if(!sv)return;const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*360,y=(e.clientY-r.top)/r.height*360;
+  const D=diaSol(SIM.f||hoyF());let best=null,bd=1e9;for(const p of D.pts){if(p.alt<=0)continue;const[px,py]=xy(p.az,p.alt),d=(px-x)**2+(py-y)**2;if(d<bd){bd=d;best=p}}
+  if(best&&bd<40*40){solPara();SIM.hora=(best.t-D.m0)/36e5;solRedibuja()}};
+ document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#solSvg')){arr=true;mover(e)}});
+ document.addEventListener('pointermove',e=>{if(arr)mover(e)});
+ document.addEventListener('pointerup',()=>arr=false);document.addEventListener('pointercancel',()=>arr=false)}
+window.CLIMA={panel,sol,datos,posSol,diaSol};
 }

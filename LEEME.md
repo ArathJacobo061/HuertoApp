@@ -26,7 +26,17 @@ sw.js, manifest.webmanifest   app instalable y sin señal
 Los archivos de `js/app/` comparten nombres entre sí, así que **el orden de los `<script>` en `index.html` importa**.
 
 ## Ubicación
-La ubicación del huerto está en un solo lugar: `LUGAR` al inicio de `js/app/nucleo.js` (nombre, latitud, longitud y zona horaria). La usan el clima en vivo, el sol y la vista 3D.
+La ubicación del huerto está en un solo lugar: `LUGAR` al inicio de `js/app/nucleo.js` (nombre, estado, latitud, longitud y zona horaria; ahora Culiacán). La usan el clima en vivo, el sol y la vista 3D.
+
+## El sol sobre tu huerto (modo Clima)
+Dibujo visto desde arriba con el norte arriba (N, E, S, O) y tu foto del huerto al centro:
+- La línea amarilla es el camino del sol del día; las punteadas son el 21 de junio (verano, sale por el este-noreste) y el 21 de diciembre (invierno, sale por el este-sureste).
+- El punto amarillo en la orilla es por donde sale y el coral por donde se mete; al lado dice la hora, el rumbo y las horas de luz.
+- El sol muestra su rayo y la sombra que hace una planta a esa hora.
+- **Hora** y **Fecha** simulan cualquier momento del año; también puedes arrastrar sobre la línea del sol. "Ver el día" lo anima de la salida a la puesta.
+- **Tu foto** gira la foto: pon la flechita verde (la parte de arriba de la foto) hacia donde de verdad apunta tu huerto, usando la brújula del celular. Se guarda en `ajustes/orientacion`. Con eso los textos te dicen de qué lado de la foto pega el sol y hacia dónde caen las sombras.
+
+El cálculo del sol es el de la NOAA (`posSol` y `diaSol` en `js/clima.js`), exacto a un par de minutos.
 
 ## Respaldo de tus datos
 Fuera de Claude todo se guarda en el navegador. En **Conexiones (engrane) › Respaldo de tus datos**:
@@ -56,7 +66,7 @@ El proyecto está en GitHub: `https://github.com/ArathJacobo061/HuertoApp`. `mai
 2. Instala la extensión **Live Server** y dale "Go Live", o abre `index.html` en el navegador.
 
 ## Datos en tiempo real
-- **Clima de Mazatlán (Open-Meteo):** se actualiza cada 10 minutos. Funciona al abrir el archivo desde tu compu o desde Home Assistant. Dentro de Claude el navegador bloquea conexiones a otros sitios.
+- **Clima de Culiacán (Open-Meteo):** se actualiza cada 10 minutos. Funciona al abrir el archivo desde tu compu o desde Home Assistant. Dentro de Claude el navegador bloquea conexiones a otros sitios.
 - **Home Assistant (sensores, flujo y válvulas):** en Conexiones (engrane) pon la dirección (por ejemplo `http://homeassistant.local:8123`) y un token de larga duración (Perfil > Seguridad). Se conecta por WebSocket y todo se actualiza al instante; si se cae, reintenta solo (10 s, 20 s… hasta cada 5 min). El token se guarda solo en el navegador.
 - **Riegos automáticos:** cuando una válvula pasa de abierta a cerrada, la app anota el riego con sus minutos y litros.
 - **Recomendado cuando tengas Home Assistant:** copia `index.html`, `sw.js`, `manifest.webmanifest` y las carpetas `css/`, `js/` e `img/` a la carpeta `/config/www/huerto/` de Home Assistant. Se abre en `http://homeassistant.local:8123/local/huerto/index.html` y puedes agregarla al menú lateral con una tarjeta "Página web".

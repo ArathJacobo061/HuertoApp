@@ -20,7 +20,7 @@ function render(){
  else{$('hum').textContent='—';$('humSub').textContent='Anota una lectura en el registro';$('humChip').innerHTML=''}
  const ta=haNum(SN.t),lt=lastLectura('temp');
  if(ta!=null){$('temp').innerHTML=esc(num(ta,1))+'<small>°C</small>';$('tempSub').textContent='Sensor del huerto';$('tempChip').innerHTML=liveChip}
- else if(WX){$('temp').innerHTML=esc(num(WX.current.temperature_2m,1))+'<small>°C</small>';$('tempSub').textContent='Mazatlán ahora';$('tempChip').innerHTML=liveChip}
+ else if(WX){$('temp').innerHTML=esc(num(WX.current.temperature_2m,1))+'<small>°C</small>';$('tempSub').textContent=LUGAR.nombre+' ahora';$('tempChip').innerHTML=liveChip}
  else if(lt){$('temp').innerHTML=esc(num(lt.temp,1))+'<small>°C</small>';$('tempSub').textContent='A mano el '+fmtD(lt.fecha);$('tempChip').innerHTML=''}
  else{$('temp').textContent='—';$('tempSub').textContent='Sin lecturas todavía';$('tempChip').innerHTML=''}
  const dias=[...Array(14)].map((_,i)=>ymd(addD(parse(t),i-13)));
@@ -71,7 +71,7 @@ function render(){
  const ic={sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M10 20v-5h4v5"/></svg>',chip:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',cloud:'<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/></svg>'};
  const row=(i,n,s,st)=>`<div class="conn"><div class="ico">${i}</div><div class="grow"><b style="font-size:14px">${n}</b><div class="lines">${s}</div></div><span class="pulse ${st}"></span></div>`;
  $('conns').innerHTML=row(ic.cloud,'Nube de Claude',local?'Solo en este navegador':db?'Sincroniza tus dispositivos':'Conectando…',db&&!local?'on':'wait')
-  +row(ic.sun,'Clima',WX?'Mazatlán, cada 10 min':wxErr?'Solo fuera de Claude':'Conectando…',WX?'on':wxErr?'bad':'wait')
+  +row(ic.sun,'Clima',WX?LUGAR.nombre+', cada 10 min':wxErr?'Solo fuera de Claude':'Conectando…',WX?'on':wxErr?'bad':'wait')
   +row(ic.home,'Home Assistant',esc(HA.msg),HA.ok?'on':HA.ws?'wait':'')
   +row(ic.chip,'ESP32 y sensores',espOk?'Enviando lecturas':'Pendiente de instalar',espOk?'on':'');
  if(!$('fSens').contains(document.activeElement))$('fSens').innerHTML=Object.keys(SENS_L).map(k=>`<label>${SENS_L[k]}<input name="${k}" value="${esc(SN[k])}" autocomplete="off"></label>`).join('')+'<button class="go">Guardar sensores</button>';

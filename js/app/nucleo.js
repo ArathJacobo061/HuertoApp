@@ -17,7 +17,8 @@ const num=(x,d=0)=>Number(x||0).toLocaleString('es-MX',{maximumFractionDigits:d}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 // Dónde está el huerto: lo usan el clima en vivo, el sol y la vista 3D. Cámbialo aquí si te mudas.
-const LUGAR={nombre:'Mazatlán',lat:23.2494,lon:-106.4111,tz:'America/Mazatlan'};
+const LUGAR={nombre:'Culiacán',estado:'Sinaloa',lat:24.8091,lon:-107.394,tz:'America/Mazatlan'}; // Sinaloa usa la zona America/Mazatlan (UTC-7)
+document.querySelectorAll('.lugar').forEach(e=>e.textContent=LUGAR.nombre);
 const ZCOL=['#5fd07e','#d29a5e','#7cc8ff','#c6a0ff','#ff9f7c','#e6d36b'];
 
 // ===== Datos =====

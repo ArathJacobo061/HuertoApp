@@ -224,7 +224,7 @@ async function revisar(b,f){const h=H();const say=t=>{const e=$('v3St');if(e)e.t
  const c=b&&h.S.cultivos.find(x=>x.id===b.cultivo);let file=null,origen='';
  try{if(f){file=await aArchivo(f.url);origen='foto'}else{file=await recorte(b);origen='aerea'}}catch(e){say('No pude leer la imagen. Toma una foto de la cama y vuelve a intentar.');return}
  say('Claude está revisando la planta…');const bt=$('v3Rev');if(bt){bt.disabled=true;bt.classList.add('cargando')}
- try{const r=await sample(`Foto de una cama de huerto casero en Mazatlán${c?' con '+c.nombre:''}${origen==='aerea'?' (vista aérea, baja resolución)':''}. Revisa la salud de las plantas.
+ try{const r=await sample(`Foto de una cama de huerto casero en ${window.HUERTO.LUGAR.nombre}${c?' con '+c.nombre:''}${origen==='aerea'?' (vista aérea, baja resolución)':''}. Revisa la salud de las plantas.
 Responde SOLO con JSON, sin texto extra, con esta forma:
 {"salud":"sana|estres|plaga|enferma","resumen":"máximo 3 frases en español: qué ves y qué recomiendas","frutos":número aproximado o null,"hallazgos":[{"tipo":"plaga|hoja_amarilla|fruto_listo|enfermedad|otro","etiqueta":"texto corto","x":0-1,"y":0-1,"w":0-1,"h":0-1}]}
 x,y,w,h son la caja de cada hallazgo como fracción del ancho y alto de la imagen (x,y = esquina superior izquierda). Máximo 8 hallazgos. Si no ves nada, hallazgos vacío.`,{images:[file],cache:false});
@@ -249,7 +249,7 @@ async function subirFoto(camId,file,stId){const h=H();const st=stId?$(stId):docu
  const sample=h.sample();if(!sample){say('Foto guardada. La revisión con Claude solo funciona dentro de Claude.');return}
  const cm=h.S.camaras.find(c=>c.id===camId);const b=cm&&h.S.camas.find(x=>x.id===cm.cama);const c=b&&h.S.cultivos.find(x=>x.id===b.cultivo);
  say('Claude está revisando las plantas…');
- try{const r=await sample(`Esta es una foto de una cama de huerto casero en Mazatlán${c?' con '+c.nombre:''}. Revisa el estado de las plantas y frutos. Responde en español, máximo 4 frases. La primera línea debe ser exactamente "SALUD: sana", "SALUD: estres", "SALUD: plaga" o "SALUD: enferma". Luego di qué ves (color de hojas, plagas, madurez de frutos, cuántos frutos se ven aprox.) y una recomendación concreta. Si la foto no muestra plantas, dilo.`,{images:[file],cache:false});
+ try{const r=await sample(`Esta es una foto de una cama de huerto casero en ${window.HUERTO.LUGAR.nombre}${c?' con '+c.nombre:''}. Revisa el estado de las plantas y frutos. Responde en español, máximo 4 frases. La primera línea debe ser exactamente "SALUD: sana", "SALUD: estres", "SALUD: plaga" o "SALUD: enferma". Luego di qué ves (color de hojas, plagas, madurez de frutos, cuántos frutos se ven aprox.) y una recomendación concreta. Si la foto no muestra plantas, dilo.`,{images:[file],cache:false});
   const txt=r.text.trim();const m=txt.match(/SALUD:\s*(sana|estres|estrés|plaga|enferma)/i);const sal=m?m[1].toLowerCase().replace('é','e'):null;
   const cuerpo=txt.replace(/^SALUD:.*\n?/i,'').trim();h.put('fotos',fid,{...doc,analisis:cuerpo,salud:sal||''});
   say(sal&&b?'Revisión lista.':'Revisión lista.');
