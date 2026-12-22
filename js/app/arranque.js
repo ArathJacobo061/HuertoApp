@@ -38,9 +38,18 @@ function migrarCamas(){const aj=S.ajustes.find(x=>x.id==='camas');if(aj&&Number(
  S.camaras.forEach(k=>{const v=viejas.find(b=>b.id===k.cama);const n=v&&CAMAS19.find(c=>c.cultivo===v.cultivo);if(n&&n.id!==k.cama)put('camaras',k.id,{...k,cama:n.id})});
  if(S.ajustes.some(x=>x.id==='foto'))del('ajustes','foto');try{localStorage.removeItem('huerto-foto')}catch(e){}
  put('ajustes','camas',{v:CAMAS_V})}
+// Lo que ya está sembrado (dic 2026): se anota una sola vez en cada copia de la app que aún no lo tenga.
+const SIEMBRAS0=[['torre1-lechuga-bola','lechuga_bola',11,'2026-11-30','torre','t1',1],['torre1-brocoli','brocoli',2,'2026-11-30','torre','t1',1],
+ ['fresa-esponja','fresa',6,'2026-12-15','esponja'],['fresa-mezcla','fresa',8,'2026-12-15','mezcla'],['tomate','tomate',8,'2026-12-15','esponja'],
+ ['jalapeno','chile',8,'2026-12-15','esponja'],['orejona','lechuga',30,'2026-12-15','esponja'],['cilantro','cilantro',16,'2026-11-30','esponja']];
+function siembrasIniciales(){if(S.ajustes.some(x=>x.id==='siembras0'))return;
+ if(!S.lotes.length)SIEMBRAS0.forEach(([id,c,n,f,d,t,b])=>put('lotes',id,{cultivo:c,n,fecha:f,donde:d,torre:t||'',brote:b?f:'',ts:Date.now()}));
+ if(!S.ajustes.some(x=>x.id==='torres'))put('ajustes','torres',{lista:[{id:'t1',nombre:'Torre 1',hoyos:18},{id:'t2',nombre:'Torre 2',hoyos:30}]});
+ SIEMBRAS0.forEach(([,c,,f])=>{const x=S.cultivos.find(y=>y.id===c);if(x&&!x.siembra)put('cultivos',c,{...x,siembra:f})});
+ put('ajustes','siembras0',{v:1})}
 let sincronizado=false;
 // Deja exactamente las 19 plantas: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});
