@@ -68,7 +68,7 @@ const ultimoRiego=n=>S.riegos.filter(x=>x.zona==n).sort((a,b)=>b.fecha.localeCom
 function enTemporada(c){const t=(c.temporada||'').toLowerCase();if(t.includes('todo'))return true;const m=t.match(/(\w{3}) a (\w{3})/);if(!m)return false;const a=MES.indexOf(m[1]),b=MES.indexOf(m[2]),k=new Date().getMonth();if(a<0||b<0)return false;return a<=b?k>=a&&k<=b:k>=a||k<=b}
 const lastLectura=f=>[...S.bitacora].filter(b=>b[f]!=null&&b[f]!=='').sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0))[0];
 function cropState(c,atr){const t=today();let st='ok',info='',pct=null;
- if(c.tipo==='perenne'){if(enTemporada(c)){st='lime';info='En temporada'}else info=c.temporada||'Perenne'}
+ if(c.tipo==='perenne'){if(c.fruta==='madura'){st='lime';info='Fruta lista'}else if(c.fruta==='verde')info='Fruta verde';else if(c.fruta==='flor')info='En flor';else if(enTemporada(c)){st='lime';info='En temporada'}else info=c.temporada||'Perenne'}
  else{const d=cosechaEst(c);if(!d){st='off';info='Falta fecha'}else{const s=parse(c.siembra);pct=Math.max(0,Math.min(100,(parse(t)-s)/(d-s)*100));if(pct>=100){st='lime';info='Lista'}else info='Cosecha '+fmtD(ymd(d))}}
  if(atr&&st==='ok')st='warn';return{st,info,pct}}
 function zoneState(z){const ur=ultimoRiego(z.n);const hace=ur?daysBetween(ur.fecha,today()):null;return{ur,hace,atr:ur?hace>maxGap(z)+1:false}}

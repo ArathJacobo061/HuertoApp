@@ -42,14 +42,34 @@ function fila(l,i){const {esc,cname}=H();const e=estado(l);const d=dias(l.fecha)
  const btn=e.k==='crece'?'':`<button type="button" class="${e.k==='espera'?'':'go'}" data-pl-brote="${esc(l.id)}">Ya brotó</button>${e.k==='tarde'?`<button type="button" class="x" data-pl-fallo="${esc(l.id)}">No salió</button>`:''}`;
  return `<div class="lrow st-${e.k}" style="--i:${i}"><button type="button" class="lmain" data-pl-edit="${esc(l.id)}" aria-label="Editar ${esc(cname(l.cultivo))}">
   <span class="pico">${DIB(l.cultivo)}<b class="pbadge">${l.n}</b></span>
-  <span class="pnom">${esc(cname(l.cultivo))}<small>${DONDE[l.donde]||''}${l.donde==='torre'&&torres().length>1?' '+esc((torres().find(t=>t.id===(l.torre||'t1'))||{}).nombre||''):''} · sembrada el ${fcorta(parse(l.fecha))} (${d===0?'hoy':d===1?'ayer':'hace '+d+' días'})</small>
+  <span class="pnom">${esc(cname(l.cultivo))}<small>${l.donde==='torre'?'En '+esc((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre):DONDE[l.donde]||''} · sembrada el ${fcorta(parse(l.fecha))} (${d===0?'hoy':d===1?'ayer':'hace '+d+' días'})</small>
   <small class="lmsg">${e.txt}</small>${e.k==='crece'?`<span class="pbar"><i style="width:${e.pct}%"></i></span>`:''}</span></button>${btn?`<div class="lacc">${btn}</div>`:''}</div>`}
+
+// ---- Árboles frutales: cuántos, si son injerto, edad y cómo va la fruta ----
+const FRUTA={'':'Sin fruta',flor:'En flor',verde:'Fruta verde',madura:'Fruta lista'};
+const EDAD={'':'Edad sin anotar',joven:'Árbol joven',adulto:'Árbol adulto'};
+function arboles(){const {S,esc}=H();const as=S.cultivos.filter(c=>c.tipo==='perenne').sort((a,b)=>(Number(b.arboles)||0)-(Number(a.arboles)||0)||a.nombre.localeCompare(b.nombre));if(!as.length)return'';
+ return `<div class="sec">Árboles frutales</div><div class="llist">${as.map((c,i)=>{const n=Number(c.arboles)||0;const f=c.fruta||'';
+  const linea=[n?n+(n===1?' árbol':' árboles'):'',c.injerto?'injerto':'',c.edad?c.edad:''].filter(Boolean).join(' · ')||'Sin datos todavía';
+  const msg=f==='verde'?'Tiene fruta verde · suele madurar de '+(c.temporada||'—').toLowerCase():f==='madura'?'¡Ya se puede cosechar!':f==='flor'?'En flor · luego viene la fruta':'Temporada: '+(c.temporada||'—');
+  return `<div class="lrow st-${f==='madura'?'ya':'crece'}" style="--i:${i}"><button type="button" class="lmain" data-pl-arbol="${esc(c.id)}" aria-label="Editar ${esc(c.nombre)}"><span class="pico">${DIB(c.id)}${n?`<b class="pbadge">${n}</b>`:''}</span><span class="pnom">${esc(c.nombre)}<small>${esc(linea)}</small><small class="lmsg">${esc(msg)}</small></span>${f?`<span class="chip ${f==='madura'?'c-ok':f==='verde'?'c-water':''}">${FRUTA[f]}</span>`:''}</button></div>`}).join('')}</div>`}
+function hojaArbol(id){const {S,esc,openSheet,closeSheet,put,flash}=H();const c=S.cultivos.find(x=>x.id===id);if(!c)return;
+ const op=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===(v||'')?'selected':''}>${t}</option>`).join('');
+ openSheet(`<form id="fArbol"><h2>${esc(c.nombre)}</h2>
+  <div class="row"><label>¿Cuántos árboles?<input name="arboles" type="number" min="0" max="50" inputmode="numeric" value="${esc(c.arboles||'')}"></label><label>Edad<select name="edad">${op(EDAD,c.edad)}</select></label></div>
+  <label>¿Cómo va la fruta?<select name="fruta">${op(FRUTA,c.fruta)}</select></label>
+  <label class="chk"><input type="checkbox" name="injerto" ${c.injerto?'checked':''}> Es injerto</label>
+  <label>Nota<input name="nota" value="${esc(c.nota||'')}" placeholder="Ej. comprados juntos"></label>
+  <div class="row" style="margin-top:12px"><button type="button" data-close>Cancelar</button><button class="go">Guardar</button></div></form>`);
+ const f=document.getElementById('fArbol');f.addEventListener('submit',e=>{e.preventDefault();const fr=f.fruta.value;
+  put('cultivos',c.id,{...c,arboles:Number(f.arboles.value)||0,edad:f.edad.value,fruta:fr,frutaDesde:fr!==(c.fruta||'')?ymd(hoy0()):(c.frutaDesde||''),injerto:f.injerto.checked,nota:f.nota.value.trim()});closeSheet();flash('Guardado: '+c.nombre)})}
 
 function panel(){const L=lotes();const ger=L.filter(l=>estado(l).k!=='crece'),cre=L.filter(l=>estado(l).k==='crece');
  const tarde=ger.filter(l=>estado(l).k==='tarde').length;
  return `<div class="plantas">${torres().map(torreHTML).join('')}
   ${ger.length?`<div class="sec">Esperando que broten${tarde?` <span class="chip c-warn">${tarde} con retraso</span>`:''}</div><div class="llist">${ger.map(fila).join('')}</div>`:''}
   ${cre.length?`<div class="sec">Creciendo</div><div class="llist">${cre.map((l,i)=>fila(l,i+ger.length)).join('')}</div>`:''}
+  ${arboles()}
   ${L.length?'':'<p class="sub">Anota lo que sembraste: en esponja, en mezcla, en la torre o en el huerto.</p>'}
   <div class="opts"><button type="button" class="go" data-pl-nuevo="esponja">+ Anotar siembra</button><button type="button" data-pl-torre="nueva">+ Otra torre</button></div>
   <p class="sub nota">Cuenta desde el día que sembraste. Cuando veas el brote toca "Ya brotó": así sé si algo no germinó y te aviso.</p></div>`}
@@ -90,7 +110,8 @@ function hojaTorre(id){const {S,esc,openSheet,closeSheet,put,flash}=H();const T=
 // para la lista "Hoy" del modo General
 function avisos(){const {cname}=H();return lotes().filter(l=>estado(l).k==='tarde').map(l=>({t:cname(l.cultivo)+' no ha brotado',s:l.n+' '+(DONDE[l.donde]||'').toLowerCase()+' · lleva '+dias(l.fecha)+' días'}))}
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],[data-pl-edit],[data-pl-brote],[data-pl-fallo],[data-pl-torre]');if(!b)return;const {S,put}=H();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],[data-pl-edit],[data-pl-brote],[data-pl-fallo],[data-pl-torre],[data-pl-arbol]');if(!b)return;const {S,put}=H();
+ if(b.dataset.plArbol){hojaArbol(b.dataset.plArbol);return}
  if(b.dataset.plTorre){hojaTorre(b.dataset.plTorre==='nueva'?null:b.dataset.plTorre);return}
  if(b.dataset.plNuevo){hoja(null,b.dataset.plNuevo,b.dataset.torre);return}
  if(b.dataset.plEdit){hoja(b.dataset.plEdit);return}
