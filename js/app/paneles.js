@@ -9,10 +9,31 @@ function tinaco(){const cT=S.camas.find(x=>x.tipo==='agua');const cap=cT&&cT.cap
  const t=today();const dias=[...Array(7)].map((_,i)=>{const d=ymd(addD(parse(t),i-6));return{d,l:S.riegos.filter(r=>r.fecha===d).reduce((a,r)=>a+Number(r.litros||0),0)}});
  const tot=dias.reduce((a,x)=>a+x.l,0),prom=tot/7;return{cap,lv,dias,tot,prom,quedan:lv!=null&&cap&&prom>0?lv/100*cap/prom:null}}
 function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
- const filas=ZS.map(z=>{const h=humZona(z),on=valveOn(z),zs=zoneState(z),u=Number(z.umbral)||UMBRAL;const seca=h&&h.v<u;const nx=proxRiegos(z,8)[0];
-  return `<div class="zrow"><div class="zr-h"><button type="button" class="zlink" data-area="z:${z.n}" title="Ver la zona en la foto"><span class="zdot" style="background:${zcol(z.n)}"></span><b>${esc(z.nombre.split('·').pop().trim())}</b><em>›</em></button><span class="chip ${on?'c-water':seca?'c-bad':zs.atr?'c-warn':'c-ok'}">${on?'Regando':seca?'Regar':zs.atr?'Atrasado':'Bien'}</span></div>
-   ${h?`<div class="pbar big hum"><i style="width:${h.v}%;background:${seca?'var(--coral)':h.v<u+10?'var(--amber)':'var(--water)'}"></i><s class="umbral" style="left:${u}%" title="Abajo de ${u}% hay que regar"></s><em>${num(h.v)}%</em></div>`:''}
-   <div class="lines" title="${h?(h.vivo?'Humedad en vivo':'Última lectura a mano, '+fmtD(h.f)):'Sin sensor: anota una lectura con + Anotar › Nota › Humedad'} · la rayita marca ${u}%">${on?'Regando ahora':nx?'Próximo '+relDia(nx)+' '+esc(z.hora)+' · '+num(z.minutos)+' min':zs.ur?'Último riego '+(zs.hace===0?'hoy':zs.hace===1?'ayer':'hace '+zs.hace+' días'):'Sin programa'} · ${z.haV&&HA.ok?`<button type="button" class="link" data-valve="${z.n}" data-on="${on?1:0}">${on?'Detener':'Regar ahora'}</button>`:`<button type="button" class="link" data-zone="${z.n}">Programa</button>`}</div></div>`}).join('');
+ // cada zona: los dibujos de lo que tiene, una gota que se llena y cuándo le toca
+ const GOTA='M12 2C12 2 3 13 3 19a9 9 0 0 0 18 0C21 13 12 2 12 2Z';
+ const gota=(pct,k,col)=>`<svg viewBox="0 0 24 30" class="gota" aria-hidden="true"><defs><clipPath id="gc${k}"><path d="${GOTA}"/></clipPath></defs><path d="${GOTA}" fill="rgba(124,200,255,.1)"/><g clip-path="url(#gc${k})"><g class="gnivel" style="--h:${(28*pct/100).toFixed(1)}px"><rect x="0" y="${(30-28*pct/100).toFixed(1)}" width="24" height="30" fill="${col}"/></g></g><path d="${GOTA}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`;
+ const tarjetas=ZS.map((z,i)=>{const h=humZona(z),on=valveOn(z),zs=zoneState(z),u=Number(z.umbral)||UMBRAL;const seca=h&&h.v<u;const nx=proxRiegos(z,8)[0];
+  const crops=S.cultivos.filter(c=>c.zona==z.n&&S.camas.some(x=>x.cultivo===c.id));
+  // sin sensor, la gota dice qué tan reciente fue el riego: hoy llena, ayer 2/3, antier 1/3
+  const pct=h?h.v:on?100:zs.ur?Math.max(8,100-zs.hace*34):8;
+  const est=on?['Regando','c-water']:seca?['Tiene sed','c-bad']:zs.atr?['Atrasada','c-warn']:['Bien','c-ok'];
+  const agua=h?`Tierra al ${num(h.v)}%${h.vivo?'':' (a mano)'}`:on?'Regando ahora':zs.ur?(zs.hace===0?'Regada hoy':zs.hace===1?'Regada ayer':'Regada hace '+zs.hace+' días'):'Sin riegos anotados';
+  return `<div class="zcard ${on?'on':''}" style="--zc:${zcol(z.n)};--i:${i}"><button type="button" class="zc-main" data-zone="${z.n}" aria-label="Zona ${esc(z.nombre)}: ${est[0]}. Abrir programa">
+   <span class="zc-top"><span class="zc-dibs">${crops.slice(0,4).map(c=>`<span>${window.DIBUJO?DIBUJO(c.id):''}</span>`).join('')}${crops.length>4?`<em>+${crops.length-4}</em>`:''}</span>${gota(pct,'z'+z.n,seca?'var(--coral)':'var(--water)')}</span>
+   <span class="zc-n"><i></i>${esc(z.nombre.split('·').pop().trim())}${est[0]==='Bien'?'':`<span class="chip ${est[1]}">${est[0]}</span>`}</span>
+   <span class="zc-a">${esc(agua)}</span>
+   <span class="zc-p">${on?'Hasta que termine el programa':nx?'Le toca <b>'+esc(relDia(nx))+' '+esc(z.hora)+'</b> · '+num(z.minutos)+' min':'Sin programa'}</span></button>
+   ${z.haV&&HA.ok?`<button type="button" class="zc-v ${on?'':'go'}" data-valve="${z.n}" data-on="${on?1:0}">${on?'Detener':'Regar ahora'}</button>`:''}</div>`}).join('');
+ // lo más importante arriba: el próximo riego (o que viene lluvia), con dibujo animado
+ const regando=ZS.find(valveOn);
+ const prox=ZS.map(z=>({z,d:proxRiegos(z,8)[0]})).filter(x=>x.d).sort((a,b)=>a.d-b.d)[0];
+ const hoyN=ZS.filter(z=>proxRiegos(z,1).length).length;
+ const REGADERA=`<svg class="regadera" viewBox="0 0 120 84" aria-hidden="true"><g class="lata"><path d="M40 34c0-15 26-15 26 0" stroke="#5aa9e6" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="30" y="32" width="46" height="34" rx="9" fill="#7cc8ff"/><rect x="34" y="38" width="12" height="20" rx="5" fill="#fff" opacity=".3"/><path d="M74 48l24-15" stroke="#7cc8ff" stroke-width="6" stroke-linecap="round"/><rect x="94" y="25" width="11" height="13" rx="3" fill="#5aa9e6" transform="rotate(-32 99 31)"/></g><g class="gotas" fill="#7cc8ff"><path d="M104 44c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/><path d="M111 40c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/><path d="M98 48c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/></g><path d="M84 80h34" stroke="#7a5a2a" stroke-width="4" stroke-linecap="round"/><g class="matas"><path d="M101 78V68" stroke="#3fae4a" stroke-width="2.4" stroke-linecap="round"/><path d="M101 70c0-5-4-8-9-8 0 5 4 8 9 8Z" fill="#5fd07e"/><path d="M101 69c0-4 3-7 8-7 0 5-3 7-8 7Z" fill="#c6f36b"/></g></svg>`;
+ const NUBE=`<svg class="regadera nube" viewBox="0 0 120 84" aria-hidden="true"><path d="M30 46a14 14 0 0 1 4-27 20 20 0 0 1 38-2 15 15 0 0 1 16 29Z" fill="#cfe3f5"/><g class="gotas lluvia" fill="#7cc8ff"><path d="M40 54c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/><path d="M58 56c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/><path d="M76 54c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6Z"/></g></svg>`;
+ const hero=ll?`<div class="rhero lluvia"><div><span>Se espera lluvia</span><b>No riegues ${ll.i?'mañana':'hoy'}</b><small>${ll.mm?num(ll.mm,1)+' mm':''}${ll.mm&&ll.p?' · ':''}${ll.p?ll.p+'% de probabilidad':''} · si la llave está programada, puedes saltar ese riego.</small></div>${NUBE}</div>`
+  :regando?`<div class="rhero on"><div><span>Ahora mismo</span><b>Regando ${esc(regando.nombre.split('·').pop().trim())}</b><small>${num(regando.minutos)} min de programa</small></div>${REGADERA}</div>`
+  :prox?`<div class="rhero"><div><span>Próximo riego</span><b><span class="cap">${esc(relDia(prox.d))}</span> a las ${esc(prox.z.hora)}</b><small>${esc(prox.z.nombre.split('·').pop().trim())} · ${num(prox.z.minutos)} min${prox.z.flujo?' · unos '+num(prox.z.minutos*prox.z.flujo)+' L':''}${hoyN>1?' · hoy riegan '+hoyN+' zonas':''}</small></div>${REGADERA}</div>`
+  :`<div class="rhero"><div><span>Riego</span><b>Sin programa</b><small>Toca una zona para ponerle días y hora.</small></div>${REGADERA}</div>`;
  const todosSin=ZS.every(z=>!humZona(z));
  const mx=Math.max(1,...T.dias.map(x=>x.l));
  const lit=`<div class="lweek">${T.dias.map((x,i)=>{const d=parse(x.d);return `<div title="${fmtD(x.d)}: ${num(x.l)} L"><b>${x.l?num(x.l):''}</b><i style="height:${x.l/mx*100}%" class="${i===6?'hoy':''}"></i><small>${DIAS[d.getDay()].slice(0,2)}</small></div>`}).join('')}</div>`;
@@ -21,10 +42,10 @@ function riegoPanel(){const ZS=zonas(),T=tinaco(),ll=lluviaPronto();
   <rect x="8" y="10" width="74" height="92" rx="12" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)" stroke-width="2"/><rect x="30" y="3" width="30" height="9" rx="3" fill="rgba(255,255,255,.3)"/>
   ${lv!=null?`<g clip-path="url(#tq)"><g class="agua" style="--y:${(102-92*lv/100).toFixed(1)}px"><path class="ola" d="M-80 0 Q-60 -6 -40 0 T0 0 T40 0 T80 0 T120 0 T160 0 V120 H-80Z" fill="rgba(124,200,255,.85)"/><path class="ola o2" d="M-80 3 Q-60 -3 -40 3 T0 3 T40 3 T80 3 T120 3 T160 3 V120 H-80Z" fill="rgba(124,200,255,.45)"/></g></g>`:''}
   <text x="45" y="62" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="17" fill="#eef5e9">${lv!=null?num(lv)+'%':'?'}</text></svg>`;
- return `<h3>Humedad y agua <span class="chip ${HA.ok?'c-ok':''}">${HA.ok?'<span class="pulse on"></span>En vivo':'Llave programada'}</span></h3>
- ${ll?`<ul class="alertas"><li class="a-go"><b>No riegues ${ll.i?'mañana':'hoy'}: se espera lluvia</b><span>${ll.mm?num(ll.mm,1)+' mm':''}${ll.mm&&ll.p?' · ':''}${ll.p?ll.p+'% de probabilidad':''}. Si la llave está programada, puedes saltar ese riego.</span></li></ul>`:''}
- <div class="sec" style="margin-top:0">${todosSin?'Tus zonas':'Humedad del suelo por zona · la rayita marca cuándo regar'}</div><div class="zgrid ${todosSin?'sin':''}">${filas}</div>
- ${todosSin?'<p class="sub nota">Cuando conectes los sensores de humedad, aquí verás qué tan mojada está cada zona.</p>':''}
+ return `<h3>Riego <span class="chip ${HA.ok?'c-ok':''}">${HA.ok?'<span class="pulse on"></span>En vivo':'Llave programada'}</span></h3>
+ ${hero}
+ <div class="sec">Tus zonas <span class="sub" style="margin:0;font-weight:500">· toca una para cambiar su horario</span></div><div class="zcards">${tarjetas}</div>
+ ${todosSin?'<p class="sub nota">La gota se llena cuando la zona se riega y se vacía con los días. Con sensores de humedad mostrará qué tan mojada está la tierra.</p>':''}
  <div class="rgrid"><div><div class="sec">Agua esta semana</div>${T.tot?lit+`<div class="lines">${num(T.tot)} L en 7 días · ${num(T.prom)} L por día</div>`:'<div class="lines">Aún no hay riegos anotados esta semana.</div>'}</div>
   <div class="tnk">${lv!=null?tank:''}<div><b>Tinaco</b><div class="lines">${T.cap?num(T.cap)+' L':'Capacidad sin poner'}${lv!=null&&T.cap?' · quedan '+num(lv/100*T.cap)+' L':''}</div>${T.quedan!=null?`<div class="lines"><b style="color:var(--ink)">${num(T.quedan)} días</b> de agua al ritmo actual</div>`:''}</div></div></div>`}
 
