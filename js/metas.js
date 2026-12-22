@@ -28,6 +28,10 @@ const PERFIL={
  cebolla_morada:{u:'kg',t:'unica',rend:.15,ciclo:120,cada:30,meta:2},
  papa:{u:'kg',t:'unica',rend:.7,ciclo:100,cada:28,meta:6},
  tomate:{u:'kg',t:'continua',rend:.4,sem:10,ciclo:75,cada:28,meta:10},
+ lechuga_bola:{u:'pieza',t:'unica',rend:1,ciclo:75,cada:14,meta:8},
+ brocoli:{u:'pieza',t:'unica',rend:1,ciclo:80,cada:21,meta:6},
+ apio:{u:'pieza',t:'unica',rend:1,ciclo:100,cada:30,meta:4},
+ chile_serrano:{u:'kg',t:'continua',rend:.05,sem:16,ciclo:85,cada:56,meta:1},
  chile:{u:'kg',t:'continua',rend:.06,sem:16,ciclo:85,cada:56,meta:1},
  fresa:{u:'kg',t:'continua',rend:.05,sem:16,ciclo:90,cada:90,meta:2},
  limon:{u:'kg',t:'arbol',meta:4},naranja:{u:'kg',t:'arbol',meta:8},mango:{u:'kg',t:'arbol',meta:10},aguacate:{u:'kg',t:'arbol',meta:6}};
@@ -140,13 +144,15 @@ function panel(ids){if(!H())return'';const {S,esc,cname}=H();
  const t=new Date();const uno=ids&&ids.length===1;
  const head=r=>uno?'':`<h3><span>Producción de ${MESL[t.getMonth()]}</span>${r?`<span class="chip">${r}</span>`:''}</h3>`;
  const ms=lista(ids);
+ const SEG=v=>`<div class="pseg" role="tablist"><button type="button" role="tab" data-pv="semana" aria-selected="${v==='semana'}">Esta semana</button><button type="button" role="tab" data-pv="plantas" aria-selected="${v==='plantas'}">Mis plantas</button><button type="button" role="tab" data-pv="cultivos" aria-selected="${v==='cultivos'}">Metas</button></div>`;
+ if(!ids&&VISTA==='plantas'&&window.PLANTAS)return head('')+SEG('plantas')+window.PLANTAS.panel();
  if(!ms.length){if(uno)return `<p class="sub" style="margin:0 0 12px">${esc(cname(ids[0]))} todavía no tiene meta de producción.</p><div class="opts"><button class="go" type="button" data-nueva="${esc(ids[0])}">Poner meta</button></div>`;if(ids)return head('')+'<p class="sub">Ningún cultivo de aquí tiene meta todavía.</p><div class="opts"><button type="button" data-nueva>+ Meta</button></div>';
-  return head('')+`<div class="pvacio"><div class="dibs">${['tomate','zanahoria','lechuga','fresa','mango'].map((k,i)=>`<span style="--i:${i}">${DIB(k)}</span>`).join('')}</div><b>¿Cuánto quieres cosechar al mes?</b><p class="sub">Elige una meta y la app te dice qué sembrar y cuándo, cada semana.</p><div class="opts"><button class="go" type="button" data-sug>Usar metas para una familia de 4</button><button type="button" data-nueva>Elegir yo</button></div></div>`}
+  return head('')+(window.PLANTAS?SEG(VISTA==='plantas'?'plantas':'semana'):'')+`<div class="pvacio"><div class="dibs">${['tomate','zanahoria','lechuga','fresa','mango'].map((k,i)=>`<span style="--i:${i}">${DIB(k)}</span>`).join('')}</div><b>¿Cuánto quieres cosechar al mes?</b><p class="sub">Elige una meta y la app te dice qué sembrar y cuándo, cada semana.</p><div class="opts"><button class="go" type="button" data-sug>Usar metas para una familia de 4</button><button type="button" data-nueva>Elegir yo</button></div></div>`}
  if(uno){const {m,r}=ms[0];return detalle(m,r,true)}
  const al=ms.filter(x=>x.r.st==='ok'||x.r.st==='lime').length,act=ms.filter(x=>x.r.st!=='off').length;
  const al_=alertas(ms);if(!ids)avisar(al_);
  const v=ids?'cultivos':VISTA;
- const seg=ids?'':`<div class="pseg" role="tablist"><button type="button" role="tab" data-pv="semana" aria-selected="${v==='semana'}">Esta semana</button><button type="button" role="tab" data-pv="cultivos" aria-selected="${v==='cultivos'}">Mis cultivos</button></div>`;
+ const seg=ids?'':SEG(v);
  const empezados=ms.filter(({m,r})=>!['off','grow'].includes(estado(m,r)[2])).length;
  return head(empezados?al+' de '+act+' al ritmo':'')+seg+(v==='semana'?semana(ms,al_):cultivos(ms))}
 
@@ -322,5 +328,6 @@ function contexto(){const {S,cname}=H();return S.metas.filter(m=>Number(m.meta)>
 function total(){const S=H().S;const ms=S.metas.filter(m=>Number(m.meta)>0&&S.cultivos.some(c=>c.id===m.cultivo)).map(m=>calc(m)).filter(r=>!(r.arbol&&!r.temp));
  return{n:ms.length,gp:ms.length?ms.reduce((a,r)=>a+Math.min(100,r.pct),0)/ms.length:0}}
 function primera(){const S=H().S;const ms=S.metas.filter(m=>Number(m.meta)>0&&S.cultivos.some(c=>c.id===m.cultivo)).map(m=>({m,r:calc(m)}));const a=alertas(ms).find(x=>x.c!=='a-warn');return a?a.t:null}
-window.METAS={total,primera,panel,cama,resumen,calc,contexto,perfil,pronostico,proximas,diaHuerto,diaMedio};
+const vista=v=>{VISTA=v;try{localStorage.setItem('huerto-pvista',v)}catch(x){}};
+window.METAS={vista,total,primera,panel,cama,resumen,calc,contexto,perfil,pronostico,proximas,diaHuerto,diaMedio};
 }

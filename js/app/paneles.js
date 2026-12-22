@@ -67,12 +67,13 @@ function pendientesHoy(){const ZS=zonas(),t=today(),now=new Date(),out=[];
  // cosechas: una línea por cultivo listo o en temporada
  const listos={};cb.forEach(x=>{const c=cropOf(x);if(!c)return;const k=cropState(c,false);if(k.st==='lime')(listos[c.id]=listos[c.id]||{c,k,bs:[]}).bs.push(x)});
  Object.values(listos).forEach(({c,k,bs})=>out.push({p:4,ic:c.id,col:'var(--lime)',t:(k.info==='Lista'?'Cosecha ':'')+c.nombre+(k.info==='Lista'?'':' en temporada'),s:bs.map(x=>x.nombre).join(', '),chip:k.info==='Lista'?'Lista':'Temporada',cc:'c-ok',a:`data-bed="${esc(bs[0].id)}"`}));
+ if(window.PLANTAS)PLANTAS.avisos().forEach(x=>out.push({p:3,col:'var(--amber)',t:x.t,s:x.s,chip:'Revisa',cc:'c-warn',a:'data-ir="plantas"'}));
  const al=window.METAS?window.METAS.primera():null;if(al)out.push({p:5,col:'var(--m-produccion)',t:al,s:'Producción del mes',chip:'Meta',cc:'',a:'data-ir="produccion"'});
  // riegos que hace la llave hoy (se anotan solos)
  const hoyR=ZS.filter(z=>(z.dias||[]).includes(now.getDay()));
  if(hoyR.length){const hechos=hoyR.filter(z=>S.riegos.some(r=>r.zona==z.n&&r.fecha===t)).length;out.push({p:6,col:'var(--water)',t:hechos===hoyR.length?'Riegos de hoy hechos':'Riego de la llave hoy',s:hoyR.map(z=>z.hora+' '+z.nombre.split('·').pop().trim()).join(' · '),chip:hechos+' de '+hoyR.length,cc:hechos===hoyR.length?'c-ok':'c-water',a:'data-ir="riego"'})}
  // falta la fecha de siembra: sin ella la app no sabe cuándo cosechar
- const sinF=S.cultivos.filter(c=>c.tipo!=='perenne'&&!c.siembra&&S.camas.some(x=>x.cultivo===c.id));
+ const sinF=S.cultivos.filter(c=>c.tipo!=='perenne'&&!c.siembra&&S.camas.some(x=>x.cultivo===c.id)&&!S.lotes.some(l=>l.cultivo===c.id));
  if(sinF.length)out.push({p:7,col:'var(--mute)',t:sinF.length===1?'Pon la fecha de siembra de '+sinF[0].nombre.toLowerCase():'Pon la fecha de siembra de '+sinF.length+' cultivos',s:'Así te aviso cuándo cosechar · empieza por '+sinF[0].nombre.toLowerCase(),chip:'Falta',cc:'',a:`data-crop="${esc(sinF[0].id)}"`});
  return out.sort((a,b)=>a.p-b.p)}
 function generalTop(){const h=new Date().getHours();const sal=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
@@ -147,11 +148,11 @@ function renderSide(){const sd=$('side');if(sd.contains(document.activeElement)&
   const cp=$('bCap');cp&&(cp.onchange=e=>upd({capacidad:Number(e.target.value)||0}));const bn=$('bNota');bn&&(bn.onchange=e=>upd({nota:e.target.value.trim()}));
   $('bDel').onclick=()=>{SEL=null;del('camas',b.id);VIEW={s:1,x:0,y:0};applyView(true)};$('selClose').onclick=()=>goArea('all');
   const gr=$('goRiego');gr&&(gr.onclick=()=>$('riegoCard').scrollIntoView({behavior:'smooth',block:'center'}));return}
- if(!b){const fuera=S.cultivos.filter(c=>!S.camas.some(x=>x.cultivo===c.id));
+ if(!b){const vivos=id=>S.lotes.filter(l=>l.cultivo===id&&!l.fallo);const fuera=S.cultivos.filter(c=>!S.camas.some(x=>x.cultivo===c.id)&&vivos(c.id).length);
   const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const sanas=cb.filter(x=>!x.salud||x.salud==='sana').length;
   const crec=cb.filter(x=>{const c=cropOf(x);return c&&cropState(c,false).pct!=null&&cropState(c,false).st!=='lime'}).length;
   sd.innerHTML=generalTop()+`<button type="button" class="resumen" data-ir="salud"><b>${cb.length}</b> camas<i></i><b>${sanas===cb.length?'todas':sanas}</b> sanas${crec?`<i></i><b>${crec}</b> creciendo`:''}<em>›</em></button>
-  ${fuera.length?`<div class="sec">Fuera de la foto</div><div class="blist">${fuera.map(c=>{const k=cropState(c,false);return `<button type="button" data-crop="${esc(c.id)}"><span>${esc(c.nombre)}</span><span class="chip">${esc(k.info)}</span></button>`}).join('')}</div>`:''}
+  ${fuera.length?`<div class="sec">Fuera de la foto</div><div class="blist">${fuera.map(c=>{const ls=vivos(c.id),n=ls.reduce((a,l)=>a+Number(l.n||0),0),t=ls.every(l=>l.donde==='torre');return `<button type="button" data-ir="plantas"><span><span class="hoy-i">${window.DIBUJO?DIBUJO(c.id):''}</span>${esc(c.nombre)}</span><span class="chip">${n} ${t?'en la torre':'sembradas'}</span></button>`}).join('')}</div>`:''}
   <div class="pie"><span>Toca una cama en la foto para verla y anotar.</span><span><button type="button" class="x" data-newcrop="1">+ Cultivo</button><button type="button" class="x" data-newzone="1">+ Zona</button></span></div>`;return}
  const I=bedInfo(b),c=I.c,z=I.z,F=foto();
  const bx=b.w>=1?0:b.x/(1-b.w)*100,byy=b.h>=1?0:b.y/(1-b.h)*100;

@@ -11,17 +11,17 @@ window.addEventListener('hashchange',tab);setTimeout(tab,0);
 if('serviceWorker' in navigator&&window.isSecureContext&&!window.claude&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 clima();setInterval(clima,600000);haConnect();setInterval(render,60000);
-// ===== Lista definitiva de plantas (19) =====
+// ===== Lista definitiva de plantas (23) =====
 // [id, nombre, zona, días a cosecha]  ·  frutales: [id, nombre, temporada]
-const CATALOGO_V=19;
-const ANUALES=[['tomate','Tomate',80],['chile','Chile',85],['calabacita','Calabacita',50],['pepino','Pepino',55],['fresa','Fresas',90],['zanahoria','Zanahoria',75],['rabano','Rábano',28],['papa','Papa',100],['cebolla','Cebolla',120],['cebolla_cambray','Cebolla cambray',70],['cebolla_morada','Cebolla morada',120],['lechuga','Lechuga orejona',55],['lechuga_romana','Lechuga romana',65],['espinaca','Espinaca',45],['cilantro','Cilantro',45]];
+const CATALOGO_V=20;
+const ANUALES=[['tomate','Tomate',80],['chile','Chile jalapeño',85],['chile_serrano','Chile serrano',85],['calabacita','Calabacita',50],['pepino','Pepino',55],['fresa','Fresas',90],['zanahoria','Zanahoria',75],['rabano','Rábano',28],['papa','Papa',100],['cebolla','Cebolla',120],['cebolla_cambray','Cebolla cambray',70],['cebolla_morada','Cebolla morada',120],['lechuga','Lechuga orejona',55],['lechuga_romana','Lechuga romana',65],['lechuga_bola','Lechuga bola',75],['brocoli','Brócoli',80],['apio','Apio',100],['espinaca','Espinaca',45],['cilantro','Cilantro',45]];
 const FRUTALES=[['limon','Limón','Todo el año, más en verano'],['mango','Mango','May a ago'],['naranja','Naranja','Nov a mar'],['aguacate','Aguacate','Jul a oct']];
 // 4 zonas de riego según el agua que toma cada planta
 const ZONAS4=[{id:'z1',nombre:'Zona 1 · Hojas',flujo:4,dias:[0,1,2,3,4,5,6],hora:'07:00',minutos:10,umbral:50},
  {id:'z2',nombre:'Zona 2 · Raíces y bulbos',flujo:4,dias:[0,1,2,3,4,5,6],hora:'07:20',minutos:15,umbral:40},
  {id:'z3',nombre:'Zona 3 · Frutos',flujo:4,dias:[1,3,5],hora:'07:45',minutos:25,umbral:40},
  {id:'z4',nombre:'Zona 4 · Frutales',flujo:6,dias:[1,4],hora:'06:00',minutos:60,umbral:30}];
-const ZONA_DE={lechuga:1,lechuga_romana:1,espinaca:1,cilantro:1,fresa:1,rabano:2,zanahoria:2,papa:2,cebolla:2,cebolla_cambray:2,cebolla_morada:2,tomate:3,chile:3,calabacita:3,pepino:3,limon:4,mango:4,naranja:4,aguacate:4};
+const ZONA_DE={lechuga_bola:1,brocoli:1,apio:1,chile_serrano:3,lechuga:1,lechuga_romana:1,espinaca:1,cilantro:1,fresa:1,rabano:2,zanahoria:2,papa:2,cebolla:2,cebolla_cambray:2,cebolla_morada:2,tomate:3,chile:3,calabacita:3,pepino:3,limon:4,mango:4,naranja:4,aguacate:4};
 const catalogo=()=>ANUALES.map(([id,nombre,dias])=>({id,nombre,zona:ZONA_DE[id],dias,siembra:'',tipo:'anual'})).concat(FRUTALES.map(([id,nombre,temporada])=>({id,nombre,zona:4,tipo:'perenne',temporada})));
 // Pasa de 2 zonas (hortalizas/frutales) a 4 una sola vez: crea las zonas, acomoda los cultivos y mueve el historial de frutales a la zona 4.
 function migrarZonas(){const aj=S.ajustes.find(x=>x.id==='zonas');if(aj&&Number(aj.v)>=4)return;

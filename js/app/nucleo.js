@@ -24,7 +24,7 @@ const ZCOL=['#3ee07a','#ff8a4c','#38bdf8','#c084fc','#ff6b8a','#facc15'];
 
 // ===== Datos =====
 // Cada colección es una lista de documentos: agregar zonas, cultivos o sensores es agregar documentos, no código.
-const COLS=['cultivos','zonas','riegos','cosechas','bitacora','tareas','ajustes','camas','camaras','fotos','metas'];
+const COLS=['cultivos','zonas','riegos','cosechas','bitacora','tareas','ajustes','camas','camaras','fotos','metas','lotes'];
 const S={};COLS.forEach(c=>S[c]=[]);
 let db=null,local=false;const LK='huerto-v1';
 // La foto del huerto se guarda aparte ("huerto-foto"), no dos veces dentro de los datos.

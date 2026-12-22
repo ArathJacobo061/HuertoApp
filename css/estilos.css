@@ -924,3 +924,52 @@ em.c-bad{color:var(--coral)}em.c-warn{color:var(--amber)}em.c-water{color:var(--
 .zc-h{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}
 .zc-acc [data-regar]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media(max-width:640px){.zc-h span{display:none}.zc-h{padding:0 12px!important}}
+
+/* ===== Mis plantas: torre hidropónica y siembras ===== */
+.plantas{display:flex;flex-direction:column;gap:6px}
+.tcard{display:flex;gap:16px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(124,200,255,.1),rgba(255,255,255,.03));border:1px solid var(--edge)}
+.torre{flex:none;display:flex;flex-direction:column;align-items:center;width:118px}
+.t-tapa{display:block;width:64px;height:10px;border-radius:8px 8px 3px 3px;background:#dfe7ea}
+.t-base{display:block;width:96px;height:14px;border-radius:4px 4px 10px 10px;background:#9fb3bb;margin-top:-2px}
+.t-cuerpo{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:5px 4px;padding:8px 6px;border-radius:10px;background:linear-gradient(90deg,#c9d6db,#f1f5f6 45%,#b7c7cd);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.hoyo{aspect-ratio:1;border-radius:50% 50% 45% 45%;background:#2b3a30;display:grid;place-items:center;padding:2px;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.hoyo .dib{width:100%;height:100%}
+.hoyo.vacio{background:#55666c;opacity:.55}
+.tinfo{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.tinfo>b{font:800 20px Manrope,sans-serif}
+.tinfo .sub{margin:0}
+.tinfo ul{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:5px}
+.tinfo li{display:flex;align-items:center;gap:7px;font-size:14px}
+.tinfo li b{font-weight:800}
+.ti{width:24px;height:24px;flex:none;display:grid;place-items:center}
+.ti .dib{width:100%;height:100%}
+.tinfo li.libre{color:var(--mute)}
+.tinfo li.libre .ti{width:16px;height:16px;margin:4px;border-radius:50%;border:2px dashed var(--mute)}
+.tinfo button{align-self:flex-start;margin-top:4px}
+.llist{display:flex;flex-direction:column;gap:8px}
+.lrow{border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--edge);overflow:hidden}
+.lrow.st-tarde{border-color:color-mix(in srgb,var(--amber) 55%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+.lrow.st-ya{border-color:color-mix(in srgb,var(--leaf) 40%,transparent)}
+.lmain{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:12px;min-height:0;color:var(--ink);font-weight:500}
+.lmain:hover{background:rgba(255,255,255,.04)}
+.lmain .pnom{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font:700 16px Manrope,sans-serif}
+.lmain .pnom small{font:500 12.5px Inter,system-ui,sans-serif;color:var(--mute)}
+.lmain .pnom small.lmsg{color:var(--ink);opacity:.85}
+.st-tarde .lmsg{color:var(--amber)!important;opacity:1!important}
+.lmain .pbar{margin-top:5px}
+.lmain .pbar i{background:var(--leaf)}
+.lacc{display:flex;gap:8px;padding:0 12px 12px}
+.lacc button{min-height:38px}
+.lacc button:first-child{flex:1}
+#fLote .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}
+#fLote .chk input{width:20px;height:20px}
+.pseg button{font-size:13.5px}
+@media(max-width:380px){.tcard{gap:10px;padding:10px}.torre{width:100px}}
+@media(prefers-reduced-motion:no-preference){
+ .side:not(.quieto) .hoyo:not(.vacio){animation:popin .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 35ms + 150ms)}
+ .side:not(.quieto) .lrow{animation:popin .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 50ms + 80ms)}
+ .st-tarde .pico{animation:bob 1.6s ease-in-out infinite}
+}
+.pseg button{white-space:nowrap}
+@media(max-width:420px){.pseg button{font-size:12.5px;padding-left:6px;padding-right:6px}}
+.blist:not(.hoy) .hoy-i{display:inline-block;vertical-align:middle;margin-right:8px}
