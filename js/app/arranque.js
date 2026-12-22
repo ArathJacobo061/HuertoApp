@@ -55,9 +55,14 @@ function arbolesIniciales(){if(S.ajustes.some(x=>x.id==='arboles0'))return;
 function camaApio(){if(S.ajustes.some(x=>x.id==='camaApio'))return;
  if(!S.camas.some(b=>b.cultivo==='apio')&&!S.camas.some(b=>b.id==='cU'))put('camas','cU',{nombre:'Cama U',cultivo:'apio',x:0.7446,y:0.7754,w:0.163,h:0.1517});
  put('ajustes','camaApio',{v:1})}
+// la cama de chile se parte en dos: arriba jalapeño, abajo serrano (una sola vez)
+function camaChiles(){if(S.ajustes.some(x=>x.id==='camaChiles'))return;const e=S.camas.find(b=>b.id==='cE');
+ if(e&&e.cultivo==='chile'&&!S.camas.some(b=>b.cultivo==='chile_serrano')){const h=Math.round(e.h/2*10000)/10000;
+  put('camas','cE',{...e,h,mitad:'a'});put('camas','cE2',{nombre:'Cama E (abajo)',cultivo:'chile_serrano',x:e.x,y:Math.round((e.y+h)*10000)/10000,w:e.w,h:Math.round((e.h-h)*10000)/10000,mitad:'b'})}
+ put('ajustes','camaChiles',{v:1})}
 let sincronizado=false;
 // Deja exactamente las 19 plantas: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaApio,1700);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaApio,1700);setTimeout(camaChiles,1800);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});

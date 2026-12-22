@@ -1118,3 +1118,7 @@ em.c-bad{color:var(--coral)}em.c-warn{color:var(--amber)}em.c-water{color:var(--
 .pmintro{margin:0 0 10px;font-size:13.5px;color:var(--mute)}
 @media(max-width:480px){.pflujo{gap:6px}.pflujo button{flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;min-height:74px}.pflujo i{font-size:19px}.pflujo b{font-size:13px}.pflujo small{font-size:11px}}
 ul.alertas.suave li.a-bad{background:rgba(255,255,255,.04);border-color:var(--amber)!important;border-left-width:3px}
+/* cama partida en dos (chile jalapeño arriba, serrano abajo): línea punteada en medio */
+.bed.mitad-a{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
+.bed.mitad-b{border-top-left-radius:0!important;border-top-right-radius:0!important}
+.bed.mitad-b::before{content:'';position:absolute;left:4px;right:4px;top:-1px;border-top:2px dashed rgba(255,255,255,.85);z-index:2;pointer-events:none}
