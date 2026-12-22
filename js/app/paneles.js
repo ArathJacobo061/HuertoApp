@@ -34,10 +34,10 @@ function generalTop(){const h=new Date().getHours();const sal=h<12?'Buenos días
  const cb=S.camas.filter(x=>!isArea(x)&&x.cultivo);const P={sana:100,estres:60,plaga:30,enferma:15};const si=cb.length?cb.reduce((a,x)=>a+(P[x.salud]??100),0)/cb.length:null;
  const MT=window.METAS?window.METAS.total():null;
  const ur=ZS.map(z=>zoneState(z).hace).filter(x=>x!=null);
- const cards=[['riego','Riego',hp!=null?num(hp)+'%':ur.length?(Math.min(...ur)===0?'hoy':'hace '+Math.min(...ur)+' d'):'—',hp!=null?'humedad del suelo':'último riego','var(--water)'],
-  ['clima','Clima',D?num(D.now)+'°':'—',D?(D.vivo&&D.code!=null?(WMO[D.code]||'ahora'):'ahora · '+(D.vivo?'en vivo':'promedio')):'','#7cb8ff'],
-  ['salud','Salud',si!=null?num(si):'—',si!=null?'de 100':'sin camas','var(--coral)'],
-  ['produccion','Producción',MT&&MT.n?num(MT.gp)+'%':'—',MT&&MT.n?'de las metas del mes':'sin metas','var(--amber)']];
+ const cards=[['riego','Riego',hp!=null?num(hp)+'%':ur.length?(Math.min(...ur)===0?'hoy':'hace '+Math.min(...ur)+' d'):'—',hp!=null?'humedad del suelo':'último riego','var(--m-riego)'],
+  ['clima','Clima',D?num(D.now)+'°':'—',D?(D.vivo&&D.code!=null?(WMO[D.code]||'ahora'):'ahora · '+(D.vivo?'en vivo':'promedio')):'','var(--m-clima)'],
+  ['salud','Salud',si!=null?num(si):'—',si!=null?'de 100':'sin camas','var(--m-salud)'],
+  ['produccion','Producción',MT&&MT.n?num(MT.gp)+'%':'—',MT&&MT.n?'de las metas del mes':'sin metas','var(--m-produccion)']];
  // lo más urgente del día
  let u=null;const ll=lluviaPronto();
  const seca=ZS.map(z=>({z,h:humZona(z)})).find(x=>x.h&&x.h.v<(Number(x.z.umbral)||UMBRAL));

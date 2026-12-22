@@ -19,7 +19,8 @@ const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 // Dónde está el huerto: lo usan el clima en vivo, el sol y la vista 3D. Cámbialo aquí si te mudas.
 const LUGAR={nombre:'Culiacán',estado:'Sinaloa',lat:24.8091,lon:-107.394,tz:'America/Mazatlan'}; // Sinaloa usa la zona America/Mazatlan (UTC-7)
 document.querySelectorAll('.lugar').forEach(e=>e.textContent=LUGAR.nombre);
-const ZCOL=['#5fd07e','#d29a5e','#7cc8ff','#c6a0ff','#ff9f7c','#e6d36b'];
+// colores de las zonas: vivos y fáciles de distinguir (1 hojas, 2 raíces, 3 frutos, 4 frutales…)
+const ZCOL=['#3ee07a','#ff8a4c','#38bdf8','#c084fc','#ff6b8a','#facc15'];
 
 // ===== Datos =====
 // Cada colección es una lista de documentos: agregar zonas, cultivos o sensores es agregar documentos, no código.

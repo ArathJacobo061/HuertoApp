@@ -40,7 +40,7 @@ function renderPhoto(){
  const F=foto();const v=$('viewer');v.style.setProperty('--ar',F.ar);
  if($('foto').getAttribute('src')!==F.url){$('foto').src=F.url;document.documentElement.style.setProperty('--foto',`url("${String(F.url).replace(/["\\]/g,'')}")`)}
  const h=new Date().getHours();$('light').style.background=h>=20||h<6?'rgba(50,70,150,.28)':h>=18?'rgba(255,170,90,.22)':h<8?'rgba(255,200,140,.18)':'transparent';
- v.classList.toggle('editing',EDIT);
+ v.classList.toggle('editing',EDIT);document.body.classList.toggle('consel',!!(SEL||FOCUS));
  v.classList.toggle('modo-prod',MODO!=='estado');v.dataset.modo=MODO;document.body.dataset.modo=MODO;[...$('modo').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===MODO));
  const bad={produccion:window.METAS?window.METAS.resumen():0,salud:S.camas.filter(b=>b.salud&&b.salud!=='sana').length,riego:zonas().filter(z=>zoneState(z).atr).length};Object.keys(bad).forEach(k=>{const e=$('modoN-'+k);if(e){e.textContent=bad[k]||'';e.hidden=!bad[k]}});
  $('beds').innerHTML=S.camas.map(b=>{const I={...bedInfo(b)};if(PROD()&&!I.area){const P=I.c&&window.METAS.cama(I.c.id);I.col=P?P.col:'#8f9a8b';I.extra=P?P.extra:I.c?'sin meta':'';I.pb=P?P.pct:null;if(P)I.k={...I.k,info:P.info}}
@@ -49,8 +49,10 @@ function renderPhoto(){
   else if(MODO==='clima'&&!I.area){I.col='#d9e2d4';I.extra=''}const nm=I.area?b.nombre:I.c?I.c.nombre:'Sin cultivo';const dim=(SEL&&SEL!==b.id)||(!SEL&&FOCUS&&!FOCUS.includes(b.id));return `<div class="bed ${SEL===b.id||(!SEL&&FOCUS&&FOCUS.includes(b.id))?'sel':''} ${dim?'dim':''} ${I.on?'on':''} ${I.area?'area':''}" data-bed="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(nm)}: ${esc(I.k.info)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;--c:${I.col}"><div class="water"></div><div class="tint"></div><div class="tag"><i></i>${esc(nm)}${I.extra?` <em>${esc(I.extra)}</em>`:''}${I.pb!=null?`<b class="tbar"><u style="width:${I.pb}%"></u></b>`:''}</div><div class="hdl" data-hdl="1"></div></div>`}).join('');
  $('editBtn').setAttribute('aria-pressed',EDIT);$('editBtn').textContent=EDIT?'Listo':'Editar camas';
  const hint=$('vhint');hint.classList.toggle('on',EDIT||!S.camas.length);hint.textContent=EDIT?'Arrastra en un hueco para dibujar una cama · arrastra una cama para moverla':'Toca "Editar camas" para marcar tus camas';
- const ch=[['all','Vista general']].concat(zonas().map(z=>['z:'+z.n,z.nombre])).concat([...new Set(S.camas.filter(b=>!isArea(b)&&b.cultivo).map(b=>b.cultivo))].map(id=>['c:'+id,cname(id)]).sort((a,b)=>a[1].localeCompare(b[1]))).concat(S.camas.filter(isArea).map(b=>['b:'+b.id,b.nombre]));
- $('areas').innerHTML=ch.map(([k,n])=>`<button type="button" class="pill ${k===CHIP?'on':''}" data-area="${esc(k)}">${esc(n)}</button>`).join('');
+ // arriba solo van la vista general y las zonas de riego: los cultivos y áreas se tocan directo en la foto
+ const ch=[['all','Vista general']].concat(zonas().map(z=>['z:'+z.n,z.nombre]));
+ // cada zona con su color y su número; "Vista general" en lima
+ $('areas').innerHTML=ch.map(([k,n])=>{const z=k.startsWith('z:')?Number(k.slice(2)):0,nom=z?n.split('·').pop().trim():n;return `<button type="button" class="pill area ${k===CHIP?'on':''}" data-area="${esc(k)}" style="--k:${z?zcol(z):'#c6f36b'}" title="${esc(n)}"><i>${z||'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>'}</i>${esc(nom)}</button>`}).join('');
  renderSide()}
 function goArea(k){CHIP=k;FOCUS=null;SEL=null;
  if(k==='all'){VIEW={s:1,x:0,y:0};applyView(true);renderPhoto();return}
@@ -86,7 +88,7 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
   else if((d.t==='move'||d.t==='size')&&!d.n)selectBed(d.b.id)};
  const suelta=e=>{dedos.delete(e.pointerId);if(dedos.size<2)pinch=null};v.addEventListener('pointerup',e=>{suelta(e);end()});v.addEventListener('pointercancel',e=>{suelta(e);drag=null;$('draft').innerHTML=''});
  v.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&VIEW.s===1&&e.deltaY>0)return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)},{passive:false});
- v.addEventListener('keydown',e=>{const el=e.target.closest('[data-bed]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectBed(el.dataset.bed)}if(e.key==='Escape'&&SEL)selectBed(null)});
+ v.addEventListener('keydown',e=>{const el=e.target.closest('[data-bed]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectBed(el.dataset.bed)}if(e.key==='Escape'&&SEL){e.stopPropagation();selectBed(null)}});
  $('zIn').onclick=()=>zoomBy(1.4);$('zOut').onclick=()=>zoomBy(1/1.4);$('zAll').onclick=()=>goArea('all');
  $('editBtn').onclick=()=>{EDIT=!EDIT;renderPhoto()};
  let antes=null;const regreso=()=>{antes&&antes.focus&&antes.focus();antes=null};
@@ -99,8 +101,28 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
  $('modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m===MODO)return;MODO=b.dataset.m;try{localStorage.setItem('huerto-modo',MODO)}catch(x){}const vw=$('viewer');vw.classList.remove('cambio');void vw.offsetWidth;vw.classList.add('cambio');clearTimeout(vw._t);vw._t=setTimeout(()=>vw.classList.remove('cambio'),900);window.FX&&window.FX.modo(MODO,Number(($('modoN-'+MODO)||{}).textContent)||0);SEL=null;FOCUS=null;CHIP='all';VIEW={s:1,x:0,y:0};applyView(true);renderPhoto();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
  $('side').addEventListener('click',e=>{const el=e.target.closest('[data-bed]');if(el)selectBed(el.dataset.bed);const ar=e.target.closest('[data-area]');if(ar)goArea(ar.dataset.area)});
  $('areas').addEventListener('click',e=>{const el=e.target.closest('[data-area]');if(el){goArea(el.dataset.area);el.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}});
- $('zFull').onclick=()=>{const on=!v.classList.contains('full');v.classList.toggle('full',on);document.body.classList.toggle('fullmode',on);$('zFull').textContent=on?'Salir':'Pantalla completa'};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&v.classList.contains('full'))$('zFull').click()});
+ // Pantalla completa: el huerto crece desde su lugar hasta llenar la pantalla (y al salir se encoge de regreso).
+ // Se mide antes y después del cambio y se anima la diferencia (técnica FLIP).
+ const fondo=document.body.appendChild(Object.assign(document.createElement('div'),{className:'vfondo'}));
+ const sinMov=matchMedia('(prefers-reduced-motion: reduce)');
+ // También pide al navegador pantalla completa de verdad (sin barras): así el huerto usa toda la altura del monitor.
+ const cuadro=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ const pantalla=async on=>{if(on===v.classList.contains('full'))return;const de=document.documentElement;
+  if(on&&de.requestFullscreen&&!document.fullscreenElement){try{await de.requestFullscreen({navigationUI:'hide'});await cuadro()}catch(e){}}
+  const a=v.getBoundingClientRect();
+  v.getAnimations().forEach(x=>x.cancel());v.classList.toggle('full',on);document.body.classList.toggle('fullmode',on);fondo.classList.toggle('on',on);
+  $('zFull').textContent=on?'Salir':'Pantalla completa';$('zFull').setAttribute('aria-pressed',on);
+  if(!on&&document.fullscreenElement){try{await document.exitFullscreen();await cuadro()}catch(e){}}
+  const b=v.getBoundingClientRect();window.FX&&window.FX.play&&window.FX.play('abrir');
+  if(sinMov.matches||!v.animate||!b.width)return;
+  if(!on)v.classList.add('saliendo');
+  const an=v.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:on?520:420,easing:'cubic-bezier(.22,.9,.24,1)'});
+  an.finished.catch(()=>{}).then(()=>v.classList.remove('saliendo'))};
+ $('zFull').onclick=()=>pantalla(!v.classList.contains('full'));
+ fondo.addEventListener('click',()=>pantalla(false));
+ // si sales con Esc del navegador o F11, el huerto regresa a su lugar
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&v.classList.contains('full'))pantalla(false)});
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!v.classList.contains('full')||document.querySelector('.dlg.on,#sheet.on'))return;if(SEL||FOCUS)goArea('all');else pantalla(false)});
 }
 // subir la foto real del huerto
 let assets=null;
