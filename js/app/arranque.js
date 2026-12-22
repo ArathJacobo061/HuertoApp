@@ -2,7 +2,7 @@
 // Se carga como script normal: comparte nombres con los demás archivos de js/app/ (ver index.html).
 
 // ===== Puente para la pestaña 3D y navegación por pestañas =====
-window.HUERTO={render:()=>render(),LUGAR,achicarFoto,flash,humZona,cosechaEst,SAL,today,parse,zcol,zoneState,valveOn,zonas,sens,lastLectura,WMO,S,put,del,uid,esc,num,fmtD,openSheet,closeSheet,enTemporada,foto,zona,bedInfo,cname,haNum,HA,selectBed,WX:()=>WX,sample:()=>sample,assets:()=>assets,haUrl:()=>{try{return localStorage.getItem('ha-url')||''}catch(e){return ''}}};
+window.HUERTO={render:()=>render(),pintaCamas:()=>pintaCamas(),LUGAR,achicarFoto,flash,humZona,cosechaEst,SAL,today,parse,zcol,zoneState,valveOn,zonas,sens,lastLectura,WMO,S,put,del,uid,esc,num,fmtD,openSheet,closeSheet,enTemporada,foto,zona,bedInfo,cname,haNum,HA,selectBed,WX:()=>WX,sample:()=>sample,assets:()=>assets,haUrl:()=>{try{return localStorage.getItem('ha-url')||''}catch(e){return ''}}};
 function tab(){const v=location.hash==='#vista'?'vista':'tablero';$('t-tablero').classList.toggle('on',v==='tablero');$('t-vista').classList.toggle('on',v==='vista');document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));if(v==='vista'&&window.V3D)window.V3D.abrir()}
 window.addEventListener('hashchange',tab);setTimeout(tab,0);
 

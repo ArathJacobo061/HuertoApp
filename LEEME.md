@@ -36,6 +36,9 @@ Dibujo visto desde arriba con el norte arriba (N, E, S, O) y tu foto del huerto 
 - **Hora** y **Fecha** simulan cualquier momento del año; también puedes arrastrar sobre la línea del sol. "Ver el día" lo anima de la salida a la puesta.
 - **Tu foto** gira la foto: pon la flechita verde (la parte de arriba de la foto) hacia donde de verdad apunta tu huerto, usando la brújula del celular. Se guarda en `ajustes/orientacion`. Con eso los textos te dicen de qué lado de la foto pega el sol y hacia dónde caen las sombras.
 
+**Sombras en tu foto:** en el modo Clima la foto grande muestra las sombras de cada cama, la casa y el tinaco a la hora elegida (se mueven con el control de Hora), con una brújula en la esquina que marca el norte y de dónde viene el sol. Cada cama dice si tiene ☀ sol, ◑ media sombra o ◐ sombra.
+**Horas de sol del día:** la otra capa pinta cada cama según las horas de sol directo que recibe y el panel lista los cultivos que no reciben lo que piden (por ejemplo, tomate 6 h o más; lechuga 4 h). Las alturas de cada cultivo (`ALTO`) y lo que pide cada uno (`PIDE`) están en `js/clima.js`; se supone que una cama mide 1.2 m de ancho.
+
 El cálculo del sol es el de la NOAA (`posSol` y `diaSol` en `js/clima.js`), exacto a un par de minutos.
 
 ## Respaldo de tus datos

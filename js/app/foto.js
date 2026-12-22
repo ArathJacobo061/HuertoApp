@@ -39,6 +39,14 @@ function zoomTo(b){
  if(document.body.classList.contains('grande')){VIEW={s:1,x:0,y:0};applyView(true);const r=$('viewer').getBoundingClientRect();scrollBy({top:r.top+(b.y+b.h/2)*r.height-innerHeight/2,behavior:'smooth'});return}
  const s=Math.max(1,Math.min(3.2,.62/Math.max(b.w,b.h)));const cx=b.x+b.w/2,cy=b.y+b.h/2;VIEW={s,x:.5-cx*s,y:.5-cy*s};clampView();applyView(true)}
 function zoomBy(f,anim=true){const cx=(.5-VIEW.x)/VIEW.s,cy=(.5-VIEW.y)/VIEW.s;VIEW.s*=f;VIEW.x=.5-cx*VIEW.s;VIEW.y=.5-cy*VIEW.s;clampView();applyView(anim)}
+// Dibuja las camas sobre la foto (y en modo Clima, las sombras, la luz y la brújula). El control de hora del
+// modo Clima la llama solo a ella para que las sombras se muevan sin redibujar toda la app.
+function pintaCamas(){const C=MODO==='clima'&&window.CLIMA;
+ $('sombras').innerHTML=C?C.sombrasSVG():'';const ro=$('solRosa');ro.hidden=!C;if(C){ro.innerHTML=C.rosa();$('light').style.background=C.luz()}
+ $('beds').innerHTML=S.camas.map(b=>{const I={...bedInfo(b)};if(PROD()&&!I.area){const P=I.c&&window.METAS.cama(I.c.id);I.col=P?P.col:'#8f9a8b';I.extra=P?P.extra:I.c?'sin meta':'';I.pb=P?P.pct:null;if(P)I.k={...I.k,info:P.info}}
+  else if(MODO==='riego'&&!I.area){const hz=I.z&&humZona(I.z),h=hz?hz.v:null;I.col=h==null?(I.z?zcol(I.z.n):'#8f9a8b'):h<25?'#ff7a5c':h<40?'#f2b84b':'#7cc8ff';I.extra=I.on?'regando':h!=null?num(h)+'%':I.z?I.z.nombre.split('·')[0].trim():''}
+  else if(MODO==='salud'&&!I.area){I.col=I.sal?SAL[I.sal][1]:'#5fd07e';I.extra=I.sal?SAL[I.sal][0]:'sana'}
+  else if(MODO==='clima'&&window.CLIMA){const K=window.CLIMA.camaSol(b);I.col=K.col;I.extra=K.extra}const nm=I.area?b.nombre:I.c?I.c.nombre:'Sin cultivo';const dim=(SEL&&SEL!==b.id)||(!SEL&&FOCUS&&!FOCUS.includes(b.id));return `<div class="bed ${SEL===b.id||(!SEL&&FOCUS&&FOCUS.includes(b.id))?'sel':''} ${dim?'dim':''} ${I.on?'on':''} ${I.area?'area':''}" data-bed="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(nm)}: ${esc(I.k.info)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;--c:${I.col}"><div class="water"></div><div class="tint"></div><div class="tag"><i></i>${esc(nm)}${I.extra?` <em>${esc(I.extra)}</em>`:''}${I.pb!=null?`<b class="tbar"><u style="width:${I.pb}%"></u></b>`:''}</div><div class="hdl" data-hdl="1"></div></div>`}).join('');}
 function renderPhoto(){
  const F=foto();const v=$('viewer');v.style.setProperty('--ar',F.ar);
  if($('foto').getAttribute('src')!==F.url){$('foto').src=F.url;document.documentElement.style.setProperty('--foto',`url("${String(F.url).replace(/["\\]/g,'')}")`)}
@@ -46,10 +54,7 @@ function renderPhoto(){
  v.classList.toggle('editing',EDIT);document.body.classList.toggle('consel',!!(SEL||FOCUS));
  v.classList.toggle('modo-prod',MODO!=='estado');v.dataset.modo=MODO;document.body.dataset.modo=MODO;[...$('modo').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===MODO));
  const bad={produccion:window.METAS?window.METAS.resumen():0,salud:S.camas.filter(b=>b.salud&&b.salud!=='sana').length,riego:zonas().filter(z=>zoneState(z).atr).length};Object.keys(bad).forEach(k=>{const e=$('modoN-'+k);if(e){e.textContent=bad[k]||'';e.hidden=!bad[k]}});
- $('beds').innerHTML=S.camas.map(b=>{const I={...bedInfo(b)};if(PROD()&&!I.area){const P=I.c&&window.METAS.cama(I.c.id);I.col=P?P.col:'#8f9a8b';I.extra=P?P.extra:I.c?'sin meta':'';I.pb=P?P.pct:null;if(P)I.k={...I.k,info:P.info}}
-  else if(MODO==='riego'&&!I.area){const hz=I.z&&humZona(I.z),h=hz?hz.v:null;I.col=h==null?(I.z?zcol(I.z.n):'#8f9a8b'):h<25?'#ff7a5c':h<40?'#f2b84b':'#7cc8ff';I.extra=I.on?'regando':h!=null?num(h)+'%':I.z?I.z.nombre.split('·')[0].trim():''}
-  else if(MODO==='salud'&&!I.area){I.col=I.sal?SAL[I.sal][1]:'#5fd07e';I.extra=I.sal?SAL[I.sal][0]:'sana'}
-  else if(MODO==='clima'&&!I.area){I.col='#d9e2d4';I.extra=''}const nm=I.area?b.nombre:I.c?I.c.nombre:'Sin cultivo';const dim=(SEL&&SEL!==b.id)||(!SEL&&FOCUS&&!FOCUS.includes(b.id));return `<div class="bed ${SEL===b.id||(!SEL&&FOCUS&&FOCUS.includes(b.id))?'sel':''} ${dim?'dim':''} ${I.on?'on':''} ${I.area?'area':''}" data-bed="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(nm)}: ${esc(I.k.info)}" style="left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%;--c:${I.col}"><div class="water"></div><div class="tint"></div><div class="tag"><i></i>${esc(nm)}${I.extra?` <em>${esc(I.extra)}</em>`:''}${I.pb!=null?`<b class="tbar"><u style="width:${I.pb}%"></u></b>`:''}</div><div class="hdl" data-hdl="1"></div></div>`}).join('');
+ pintaCamas();
  $('editBtn').setAttribute('aria-pressed',EDIT);$('editBtn').textContent=EDIT?'Listo':'Editar camas';
  const hint=$('vhint');hint.classList.toggle('on',EDIT||!S.camas.length);hint.textContent=EDIT?'Arrastra en un hueco para dibujar una cama · arrastra una cama para moverla':'Toca "Editar camas" para marcar tus camas';
  // (ya no hay barra de áreas: "Ver todo" está en la imagen y las zonas se tocan en el panel de Riego)

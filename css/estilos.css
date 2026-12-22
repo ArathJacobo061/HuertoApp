@@ -618,3 +618,24 @@ body.grande #t-tablero .viewer>.vtools:not(.right){position:fixed;left:max(3vw,1
 body.grande.consel #side{position:fixed;z-index:7;right:max(3vw,16px);top:84px;width:min(400px,34vw);max-height:calc(100vh - 104px);overflow-y:auto;background:rgba(12,26,16,.9);animation:flota .35s cubic-bezier(.22,.9,.24,1) both}
 @keyframes flota{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @media(max-width:900px){body.grande.consel #side{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:46vh}}
+/* ===== Modo Clima: sombras sobre la foto, brújula y barra de hora ===== */
+.sombras{position:absolute;inset:0;pointer-events:none}
+.sombras svg{width:100%;height:100%;display:block}
+.solrosa{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 6px 5px;border-radius:16px;background:rgba(8,18,10,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--edge);pointer-events:none}
+.solrosa[hidden]{display:none}
+.solrosa svg{width:64px;height:64px;display:block}
+.solrosa .rf{fill:rgba(255,255,255,.06);stroke:rgba(255,255,255,.35);stroke-width:1.5}
+.solrosa .rn{fill:#ff6b6b;font:800 10px Manrope,sans-serif}
+.solrosa b{font-size:12px}
+.soltl{position:relative;padding:2px 0 14px}
+.soltl::before{content:"";position:absolute;left:0;right:0;top:11px;height:10px;border-radius:99px;
+ background:linear-gradient(90deg,#1a2350 0,#1a2350 calc(var(--sa,25%) - 4%),#ff9f5a var(--sa,25%),#7cc8ff calc(var(--sa,25%) + 7%),#7cc8ff calc(var(--pu,75%) - 7%),#ff7a5c var(--pu,75%),#1a2350 calc(var(--pu,75%) + 4%),#1a2350 100%)}
+.soltl input[type=range]{position:relative;width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:32px;min-height:0;margin:0;padding:0;border:0;box-shadow:none;border-radius:0}
+.soltl input[type=range]::-webkit-slider-runnable-track{background:transparent;height:32px}
+.soltl input[type=range]::-moz-range-track{background:transparent}
+.soltl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:4px;border-radius:50%;background:#ffd25a;border:3px solid #fff3c4;box-shadow:0 0 0 4px rgba(255,210,90,.25),0 2px 8px rgba(0,0,0,.5);cursor:grab}
+.soltl input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#ffd25a;border:3px solid #fff3c4;box-shadow:0 0 0 4px rgba(255,210,90,.25);cursor:grab}
+.soltl small{position:absolute;top:26px;font-size:11px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.soltl .tsa{left:var(--sa,25%)}.soltl .tpo{left:var(--pu,75%)}
+.solres{padding:10px 12px;border-radius:12px;font-size:14px;margin:4px 0 6px;border:1px solid var(--edge)}
+.solres.bien{background:rgba(95,208,126,.12)}.solres.mal{background:rgba(242,184,75,.12)}

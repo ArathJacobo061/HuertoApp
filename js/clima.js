@@ -104,7 +104,7 @@ function panel(){const {esc,num,WMO,haNum,sens,lastLectura}=H();const D=datos();
 const RUMBOS=['norte','norte-noreste','noreste','este-noreste','este','este-sureste','sureste','sur-sureste','sur','sur-suroeste','suroeste','oeste-suroeste','oeste','oeste-noroeste','noroeste','norte-noroeste'];
 const rumbo=az=>RUMBOS[Math.round((az%360+360)%360/22.5)%16];
 // estado del dibujo: fecha y hora simuladas (null = hoy / ahora) y giro de la foto mientras se arrastra
-const SIM={f:null,hora:null,ori:null,play:0};
+const SIM={f:null,hora:null,ori:null,play:0,capa:'sombras'};
 const ORI=()=>{if(SIM.ori!=null)return SIM.ori;const a=H().S.ajustes.find(x=>x.id==='orientacion');return a?Number(a.grados)||0:0};
 // lado de la foto (como la ves en pantalla) que mira hacia un rumbo
 const lado=az=>['arriba','a la derecha','abajo','a la izquierda'][Math.round(((az-ORI())%360+360)%360/90)%4];
@@ -154,19 +154,28 @@ function solHTML(){const f=SIM.f||hoyF(),D=diaSol(f),ori=ORI(),hoy=hoyF(),diaN=M
  const hora=SIM.hora!=null?SIM.hora:(momento(D)-D.m0)/36e5;
  return `<div class="solbox" id="solBox"><div id="solDib">${solSVG()}</div><div class="solinfo" id="solInfo">${solInfo()}</div></div>
  <div class="solctl">
-  <span>Hora</span><input type="range" data-sol="hora" min="0" max="24" step="0.0833" value="${hora.toFixed(2)}" aria-label="Hora del día"><b id="solHora">${hm(new Date(momento(D)))}</b>
+  <span>Hora</span><div class="soltl" id="solTl" style="${tlVars(D)}"><input type="range" data-sol="hora" min="0" max="24" step="0.0833" value="${hora.toFixed(2)}" aria-label="Hora del día"><small class="tsa">☀ ${D.sale?hm(new Date(D.sale.t)):''}</small><small class="tpo">${D.pone?hm(new Date(D.pone.t)):''} ☾</small></div><b id="solHora">${hm(new Date(momento(D)))}</b>
   <span>Fecha</span><input type="range" data-sol="dia" min="0" max="364" step="1" value="${diaN}" aria-label="Día del año"><b id="solFecha">${f===hoy?'Hoy':fechaTxt(f)}</b>
   <span>Tu foto</span><input type="range" data-sol="ori" min="0" max="355" step="5" value="${ori}" aria-label="Hacia dónde apunta la parte de arriba de la foto"><b id="solOri">↑ ${rumbo(ori)}</b>
  </div>
  <div class="opts" style="margin:8px 0 2px"><button type="button" data-solbtn="play">${SIM.play?'■ Parar':'▶ Ver el día'}</button><button type="button" data-solbtn="ahora">Ahora</button><button type="button" data-solbtn="ver">Verano (21 jun)</button><button type="button" data-solbtn="inv">Invierno (21 dic)</button></div>
- <p class="sub" style="margin:4px 0 0">Arrastra sobre la línea del sol para moverlo. La flechita verde marca la parte de arriba de tu foto: gira "Tu foto" hasta que apunte hacia donde de verdad mira tu huerto (con la brújula del celular). ${ori?'':'Por ahora se supone que mira al norte.'}</p>`}
+ <div class="sec">En la foto de tu huerto</div>
+ <div class="opts" id="solCapas" role="group" aria-label="Qué ver en la foto"><button type="button" data-solcapa="sombras" aria-pressed="${SIM.capa==='sombras'}">◐ Sombras a esta hora</button><button type="button" data-solcapa="horas" aria-pressed="${SIM.capa==='horas'}">☀ Horas de sol del día</button></div>
+ <div id="solCamas">${camasLista()}</div>
+ <p class="sub" style="margin:4px 0 0">Mueve la hora y mira cómo se mueven las sombras en la foto de la izquierda. Arrastra sobre la línea del sol para moverlo. La flechita verde marca la parte de arriba de tu foto: gira "Tu foto" hasta que apunte hacia donde de verdad mira tu huerto (con la brújula del celular). ${ori?'':'Por ahora se supone que mira al norte.'}</p>`}
 // redibuja solo el dibujo y los textos, sin tocar los controles que se están moviendo
 function solRedibuja(){const dib=document.getElementById('solDib');if(!dib)return;const f=SIM.f||hoyF(),D=diaSol(f),ori=ORI();
  dib.innerHTML=solSVG();document.getElementById('solInfo').innerHTML=solInfo();
  const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};set('solHora',hm(new Date(momento(D))));set('solFecha',f===hoyF()?'Hoy':fechaTxt(f));set('solOri','↑ '+rumbo(ori));
  const hr=document.querySelector('[data-sol=hora]');if(hr&&document.activeElement!==hr)hr.value=((momento(D)-D.m0)/36e5).toFixed(2);
  const dr=document.querySelector('[data-sol=dia]');if(dr&&document.activeElement!==dr)dr.value=Math.round((Date.parse(f)-Date.parse(f.slice(0,4)+'-01-01'))/864e5);
- const pb=document.querySelector('[data-solbtn=play]');if(pb)pb.textContent=SIM.play?'■ Parar':'▶ Ver el día'}
+ const pb=document.querySelector('[data-solbtn=play]');if(pb)pb.textContent=SIM.play?'■ Parar':'▶ Ver el día';
+ const tl=document.getElementById('solTl');if(tl){tl.setAttribute('style',tlVars(D));tl.querySelector('.tsa').textContent='☀ '+(D.sale?hm(new Date(D.sale.t)):'');tl.querySelector('.tpo').textContent=(D.pone?hm(new Date(D.pone.t)):'')+' ☾'}
+ document.querySelectorAll('[data-solcapa]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.solcapa===SIM.capa));
+ const lc=document.getElementById('solCamas');if(lc)lc.innerHTML=camasLista();
+ pintarFoto()}
+// la foto grande se repinta una vez por cuadro aunque el control se mueva muy rápido
+let pf=0;const pintarFoto=()=>{if(!pf)pf=requestAnimationFrame(()=>{pf=0;H().pintaCamas&&H().pintaCamas()})};
 function solPara(){clearInterval(SIM.play);SIM.play=0}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sol;if(!k)return;const v=Number(e.target.value);
  if(k==='hora'){solPara();SIM.hora=v}
@@ -174,7 +183,8 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
  else if(k==='ori')SIM.ori=v;
  solRedibuja()});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.sol==='ori'){const g=Number(e.target.value);SIM.ori=null;H().put('ajustes','orientacion',{grados:g})}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-solbtn]');if(!b)return;const k=b.dataset.solbtn,a=hoyF().slice(0,4);
+document.addEventListener('click',e=>{const c=e.target.closest('[data-solcapa]');if(c){SIM.capa=c.dataset.solcapa;solRedibuja();H().pintaCamas&&H().pintaCamas();return}
+ const b=e.target.closest('[data-solbtn]');if(!b)return;const k=b.dataset.solbtn,a=hoyF().slice(0,4);
  if(k==='play'){if(SIM.play){solPara()}else{const D=diaSol(SIM.f||hoyF());if(!D.sale)return;let h=(D.sale.t-D.m0)/36e5-.25;const fin=(D.pone.t-D.m0)/36e5+.25;
   SIM.play=setInterval(()=>{h+=.05;SIM.hora=h;if(h>=fin){solPara();SIM.hora=null}solRedibuja()},40)}}
  else{solPara();if(k==='ahora'){SIM.f=null;SIM.hora=null}else{SIM.f=a+(k==='ver'?'-06-21':'-12-21');SIM.hora=null}}
@@ -186,5 +196,68 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-solbtn]');
  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#solSvg')){arr=true;mover(e)}});
  document.addEventListener('pointermove',e=>{if(arr)mover(e)});
  document.addEventListener('pointerup',()=>arr=false);document.addEventListener('pointercancel',()=>arr=false)}
-window.CLIMA={panel,sol,datos,posSol,diaSol};
+
+// ===== Sombras y horas de sol sobre la foto del huerto =====
+// Altura aproximada (m) de lo que crece en cada cama y de las áreas: lo alto da sombra a lo bajo.
+const ALTO={limon:2.5,mango:3,naranja:2.5,aguacate:3,tomate:1.4,pepino:1.5,chile:.9,calabacita:.7,papa:.6,cebolla:.5,cebolla_morada:.5,cebolla_cambray:.4,cilantro:.4,zanahoria:.35,espinaca:.3,lechuga:.3,lechuga_romana:.35,rabano:.25,fresa:.2};
+const ALTO_AREA={casa:3.5,bodega:2.5,agua:1.6,otro:1};
+// horas de sol directo que pide cada cultivo como mínimo
+const PIDE={tomate:6,chile:6,calabacita:6,pepino:6,fresa:6,limon:6,mango:6,naranja:6,aguacate:6,papa:6,cebolla:6,cebolla_morada:6,cebolla_cambray:5,zanahoria:5,rabano:4,lechuga:4,lechuga_romana:4,espinaca:4,cilantro:4};
+const HOJA=/lechuga|espinaca|cilantro/;
+const esArea=b=>b.tipo&&b.tipo!=='cultivo';
+const altoDe=b=>esArea(b)?(ALTO_AREA[b.tipo]||1):b.cultivo?(ALTO[b.cultivo]??.5):.1;
+const momentoSel=()=>momento(diaSol(SIM.f||hoyF()));
+// tamaño real de la foto en metros: se supone que una cama mide 1.2 m de ancho
+function escala(){const h=H(),ar=h.foto().ar,cs=h.S.camas.filter(b=>!esArea(b)).map(b=>Math.min(b.w,b.h/ar)).sort((a,b)=>a-b);const W=1.2/(cs.length?cs[cs.length>>1]:.15);return{W,H:W/ar}}
+// cuánto se corre la sombra (en fracciones de la foto) de algo de `alto` metros con el sol en P
+function corre(P,alto,E){const L=Math.min(40,alto/Math.tan(Math.max(P.alt,1.5)*rad)),t=(P.az+180-ORI())*rad;return[L*Math.sin(t)/E.W,-L*Math.cos(t)/E.H]}
+function envolvente(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(const p of P.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+const esquinas=b=>[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];
+const sombraDe=(b,[dx,dy])=>{const c=esquinas(b);return envolvente(c.concat(c.map(([x,y])=>[x+dx,y+dy])))};
+function dentro([px,py],pl){let d=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const[xi,yi]=pl[i],[xj,yj]=pl[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)d=!d}return d}
+// ¿qué parte de la cama b (0 a 1) le da el sol en P? Solo dan sombra las cosas más altas que sus plantas.
+function luzCama(b,P,E,cs){const hb=altoDe(b),pts=[[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]].map(([u,w])=>[b.x+u*b.w,b.y+w*b.h]);
+ const pl=cs.filter(o=>o!==b&&altoDe(o)>hb+.05).map(o=>sombraDe(o,corre(P,altoDe(o)-hb,E)));return pts.filter(p=>!pl.some(q=>dentro(p,q))).length/pts.length}
+// horas de sol directo de cada cama en el día elegido (cada 10 min), guardadas mientras nada cambie
+let HC={k:''};
+function horasSol(){const cs=H().S.camas,f=SIM.f||hoyF(),k=f+'|'+ORI()+'|'+cs.map(b=>[b.id,b.x,b.y,b.w,b.h,b.cultivo,b.tipo].join()).join(';');if(HC.k===k)return HC.v;
+ const D=diaSol(f),E=escala(),v={};cs.forEach(b=>v[b.id]=0);
+ D.pts.forEach((P,i)=>{if(i%5||P.alt<=2)return;cs.forEach(b=>{if(!esArea(b))v[b.id]+=luzCama(b,P,E,cs)/6})});
+ HC={k,v};return v}
+const colHoras=h=>h<3?'#6b7cff':h<5?'#7cc8ff':h<7?'#ffd84a':'#ff9a3c';
+// color y etiqueta de cada cama en la foto (modo Clima)
+function camaSol(b){if(esArea(b))return{col:'#e2cfa8',extra:''};
+ if(SIM.capa==='horas'){const h=horasSol()[b.id]||0;return{col:colHoras(h),extra:'☀ '+H().num(h,1)+' h'}}
+ const P=posSol(momentoSel());if(P.alt<=0)return{col:'#8a96c8',extra:'de noche'};
+ const l=luzCama(b,P,escala(),H().S.camas);return l>.6?{col:'#ffd84a',extra:'☀ sol'}:l>0?{col:'#f2b84b',extra:'◑ media sombra'}:{col:'#8a96c8',extra:'◐ sombra'}}
+// capa sobre la foto: sombras a esa hora (sin tapar la cama que la hace) o mapa de horas de sol
+function sombrasSVG(){const cs=H().S.camas,sv=x=>`<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">${x}</svg>`,n=x=>x.toFixed(4);
+ if(SIM.capa==='horas'){const v=horasSol();return sv(cs.filter(b=>!esArea(b)).map(b=>`<rect x="${n(b.x)}" y="${n(b.y)}" width="${n(b.w)}" height="${n(b.h)}" fill="${colHoras(v[b.id]||0)}" opacity=".45"/>`).join(''))}
+ const P=posSol(momentoSel());if(P.alt<=0)return sv('<rect width="1" height="1" fill="#0a1030" opacity=".5"/>');
+ const E=escala(),ds=cs.map(b=>{const h=sombraDe(b,corre(P,altoDe(b),E));return 'M'+h.map(p=>n(p[0])+','+n(p[1])).join('L')+'Z M'+esquinas(b).map(p=>n(p[0])+','+n(p[1])).join('L')+'Z'});
+ const calido=P.alt<20?(20-P.alt)/20*.3:0;
+ return sv(`${calido?`<rect width="1" height="1" fill="#ff9a3c" opacity="${calido.toFixed(2)}"/>`:''}<g fill="#050a1c" opacity=".42">${ds.map(d=>`<path d="${d}" fill-rule="evenodd"/>`).join('')}</g>`)}
+// tono de la luz sobre la foto según la altura del sol
+function luz(){const P=posSol(momentoSel());return P.alt<=0?'rgba(40,55,140,.32)':P.alt<12?'rgba(255,160,80,.2)':'transparent'}
+// brújula en la esquina de la foto: dónde está el norte y de dónde viene el sol
+function rosa(){const t=momentoSel(),P=posSol(t),o=ORI();
+ return `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="30" class="rf"/><g transform="rotate(${-o} 40 40)"><path d="M40 14L45 40H35Z" fill="#ff6b6b"/><path d="M40 66L45 40H35Z" fill="rgba(255,255,255,.5)"/><text x="40" y="9" text-anchor="middle" class="rn">N</text></g>
+  ${P.alt>0?`<g transform="rotate(${(P.az-o).toFixed(1)} 40 40)"><line x1="40" y1="40" x2="40" y2="12" stroke="#ffd25a" stroke-width="2" stroke-dasharray="3 3"/><circle cx="40" cy="10" r="7" fill="#ffd25a" stroke="#fff3c4" stroke-width="1.5"/></g>`:''}<circle cx="40" cy="40" r="3" fill="#eef5e9"/></svg><b>${P.alt>0?'☀':'☾'} ${hm(new Date(t))}</b>`}
+// pinta la barra de hora: noche, amanecer, día, atardecer
+function tlVars(D){if(!D.sale||!D.pone)return '';const p=t=>((t-D.m0)/864e5*100).toFixed(1)+'%';return `--sa:${p(D.sale.t)};--pu:${p(D.pone.t)}`}
+// lista: qué cultivos no reciben el sol que piden
+function camasLista(){const h=H(),v=horasSol(),f=SIM.f||hoyF(),mes=+f.slice(5,7);
+ const cb=h.S.camas.filter(b=>!esArea(b)&&b.cultivo&&PIDE[b.cultivo]);if(!cb.length)return '';
+ const poco=cb.filter(b=>v[b.id]<PIDE[b.cultivo]-.25).sort((a,b)=>(v[a.id]-PIDE[a.cultivo])-(v[b.id]-PIDE[b.cultivo]));
+ const calor=mes>=5&&mes<=9,hojas=calor?cb.filter(b=>HOJA.test(b.cultivo)&&v[b.id]>7):[];
+ const ley=`<div class="hleg" style="margin:2px 0 8px">${[['#6b7cff','menos de 3 h'],['#7cc8ff','3 a 5 h'],['#ffd84a','5 a 7 h'],['#ff9a3c','7 h o más']].map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+ return `${SIM.capa==='horas'?ley:''}<div class="solres ${poco.length?'mal':'bien'}"><b>${cb.length-poco.length} de ${cb.length} camas</b> reciben el sol que piden ${f===hoyF()?'hoy':'el '+fechaTxt(f)}.</div>
+ ${poco.length?`<div class="blist">${poco.map(b=>`<button type="button" data-bed="${h.esc(b.id)}"><span><span class="zdot" style="background:${colHoras(v[b.id])}"></span>${h.esc(h.cname(b.cultivo))} <span class="sub">${h.esc(b.nombre)}</span></span><span class="chip c-warn">${h.num(v[b.id],1)} h · pide ${PIDE[b.cultivo]}+</span></button>`).join('')}</div>`:''}
+ ${hojas.length?`<p class="sub" style="margin:8px 0 0">☀ De mayo a septiembre el sol de la tarde en ${h.esc(h.LUGAR.nombre)} quema las hojas: ${hojas.map(b=>h.esc(h.cname(b.cultivo).toLowerCase())).join(', ')} agradecen malla sombra del lado poniente después de las 2 pm.</p>`:''}
+ <p class="sub" style="margin:6px 0 0;font-size:12px">Cálculo aproximado: alturas típicas de cada cultivo y camas de 1.2 m de ancho.</p>`}
+window.CLIMA={panel,sol,datos,posSol,diaSol,camaSol,sombrasSVG,rosa,luz,horasSol};
+// clima.js carga después del primer dibujo: si la app abrió en modo Clima, repinta ya con sombras
+H().render();
 }
