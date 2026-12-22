@@ -54,7 +54,7 @@ function renderPhoto(){
  const F=foto();const v=$('viewer');v.style.setProperty('--ar',F.ar);
  if($('foto').getAttribute('src')!==F.url){$('foto').src=F.url;document.documentElement.style.setProperty('--foto',`url("${String(F.url).replace(/["\\]/g,'')}")`)}
  const h=new Date().getHours();$('light').style.background=h>=20||h<6?'rgba(50,70,150,.28)':h>=18?'rgba(255,170,90,.22)':h<8?'rgba(255,200,140,.18)':'transparent';
- v.classList.toggle('editing',EDIT);document.body.classList.toggle('consel',!!(SEL||FOCUS));
+ {const r=$('relleno');r.hidden=F.url!==FOTO_DEF.url;if(!r.hidden&&!r.style.backgroundImage)r.style.backgroundImage=`url("${FOTO_DEF.url}")`}v.classList.toggle('editing',EDIT);document.body.classList.toggle('consel',!!(SEL||FOCUS));
  v.classList.toggle('modo-prod',MODO!=='estado');v.dataset.modo=MODO;document.body.dataset.modo=MODO;[...$('modo').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===MODO));
  const bad={produccion:window.METAS?window.METAS.resumen():0,salud:S.camas.filter(b=>b.salud&&b.salud!=='sana').length,riego:zonas().filter(z=>zoneState(z).atr).length};Object.keys(bad).forEach(k=>{const e=$('modoN-'+k);if(e){e.textContent=bad[k]||'';e.hidden=!bad[k]}});
  pintaCamas();

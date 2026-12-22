@@ -1122,3 +1122,6 @@ ul.alertas.suave li.a-bad{background:rgba(255,255,255,.04);border-color:var(--am
 .bed.mitad-a{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
 .bed.mitad-b{border-top-left-radius:0!important;border-top-right-radius:0!important}
 .bed.mitad-b::before{content:'';position:absolute;left:4px;right:4px;top:-1px;border-top:2px dashed rgba(255,255,255,.85);z-index:2;pointer-events:none}
+/* hueco de abajo a la derecha de la foto: se rellena con una copia de la cama de espinaca */
+.relleno{position:absolute;left:74.46%;top:77.54%;width:16.3%;height:15.17%;background-repeat:no-repeat;background-size:613.5% 659.2%;background-position:88.96% 50.54%;border-radius:4px;pointer-events:none}
+.relleno[hidden]{display:none}
