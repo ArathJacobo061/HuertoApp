@@ -1385,3 +1385,10 @@ button.go,.go{box-shadow:0 4px 16px color-mix(in srgb,var(--lime) 35%,transparen
 @property --glow1{syntax:'<color>';inherits:true;initial-value:rgba(47,224,138,.62)}
 @property --glow2{syntax:'<color>';inherits:true;initial-value:rgba(212,255,58,.36)}
 body{transition:--t1 .6s,--t2 .6s,--gl .6s,--bg .6s,--glow1 .8s,--glow2 .8s}
+.rgedit{flex:1;display:flex;align-items:center;gap:10px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rgedit i{font-style:normal;color:var(--lime);opacity:.8;flex:none}
+.rgfila:hover{border-color:var(--lime)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rgedit{flex:1;display:flex;align-items:center;gap:10px;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rgedit i{font-style:normal;color:var(--lime);opacity:.8;flex:none}
+.rgfila:hover{border-color:var(--lime)}

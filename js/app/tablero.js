@@ -225,13 +225,33 @@ const REG={cosechas:'Cosechas',riegos:'Riegos',bitacora:'Notas'};
 function registros(col){const fila=x=>{const d=col==='cosechas'?`<b>${esc(cname(x.cultivo))}</b><small>${x.unidad&&x.unidad!=='kg'?num(x.cant||0)+' '+esc(x.unidad)+(x.cant==1?'':'s'):num(x.kg||0,1)+' kg'}${x.nota?' · '+esc(x.nota):''}</small>`
   :col==='riegos'?`<b>${esc((zona(x.zona)||{nombre:'Zona '+x.zona}).nombre)}</b><small>${num(x.minutos||0)} min · ${num(x.litros||0)} L${x.nota?' · '+esc(x.nota):''}</small>`
   :`<b>${esc(x.texto||x.tipo||'Nota')}</b><small>${esc(x.tipo||'')}</small>`;
-  return `<div class="rgfila"><span class="rgf">${fmtD(x.fecha)}</span><span class="rgd">${d}</span><button type="button" class="rgdel" data-borra="${esc(col)}:${esc(x.id)}" aria-label="Borrar">✕</button></div>`};
+  return `<div class="rgfila">${col!=='bitacora'?`<button type="button" class="rgedit" data-editreg="${esc(col)}:${esc(x.id)}" aria-label="Corregir"><span class="rgf">${fmtD(x.fecha)}</span><span class="rgd">${d}</span><i aria-hidden="true">✎</i></button>`:`<span class="rgf">${fmtD(x.fecha)}</span><span class="rgd">${d}</span>`}<button type="button" class="rgdel" data-borra="${esc(col)}:${esc(x.id)}" aria-label="Borrar">✕</button></div>`};
  const xs=[...S[col]].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0)).slice(0,80);
  openSheet(`<h2>Mis registros</h2><div class="seg rgtabs">${Object.entries(REG).map(([k,t])=>`<button type="button" data-registros="${k}" aria-pressed="${k===col}">${t} <small>${S[k].length}</small></button>`).join('')}</div>
-  <p class="sub">¿Anotaste algo mal? Toca ✕ y luego <b>Borrar</b> para quitarlo. Así tus cuentas quedan reales.</p>
+  <p class="sub">¿Anotaste algo mal? <b>Tócalo</b> para corregirlo, o toca ✕ y luego <b>Borrar</b> para quitarlo. Así tus cuentas quedan reales.</p>
   <div class="rglista">${xs.length?xs.map(fila).join(''):'<p class="sub">No hay nada anotado.</p>'}</div>
   <div class="row" style="margin-top:12px"><button type="button" data-close>Cerrar</button></div>`)}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-registros]');if(r){registros(r.dataset.registros);return}
  const b=e.target.closest('[data-borra]');if(!b)return;
  if(!b.classList.contains('seguro')){document.querySelectorAll('.rgdel.seguro').forEach(x=>{x.classList.remove('seguro');x.textContent='✕'});b.classList.add('seguro');b.textContent='Borrar';window.FX&&FX.play('tic');return}
  const [col,id]=b.dataset.borra.split(':');del(col,id);window.FX&&FX.play('cerrar');const f=b.closest('.rgfila');f&&f.classList.add('fuera');setTimeout(()=>registros(col),250);flash('Borrado')});
+
+// corregir una cosecha o un riego ya anotado
+function editarReg(col,id){const x=S[col].find(y=>y.id===id);if(!x)return;
+ const cosecha=col==='cosechas',u=cosecha?(x.unidad&&x.unidad!=='kg'?x.unidad:'kg'):'';const v=cosecha?(u==='kg'?Number(x.kg||0):Number(x.cant||0)):0;
+ openSheet(`<form id="fCorr"><h2>Corregir ${cosecha?'cosecha':'riego'}</h2>
+  ${cosecha?`<label>Planta<select name="cultivo">${[...S.cultivos].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${esc(c.id)}" ${c.id===x.cultivo?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+  <div class="row2"><label>Cantidad<input name="cant" type="number" min="0" step="${u==='kg'?'0.1':'1'}" inputmode="decimal" value="${v}" required></label>
+  <label>En<select name="unidad">${[['kg','kg'],['pieza','piezas'],['manojo','manojos']].map(([k,t])=>`<option value="${k}" ${k===u?'selected':''}>${t}</option>`).join('')}</select></label></div>`
+  :`<label>Zona<select name="zona">${zonas().map(z=>`<option value="${z.n}" ${z.n==x.zona?'selected':''}>${esc(z.nombre)}</option>`).join('')}</select></label>
+  <div class="row2"><label>Minutos<input name="minutos" type="number" min="0" step="1" value="${Number(x.minutos||0)}"></label><label>Litros<input name="litros" type="number" min="0" step="1" value="${Number(x.litros||0)}"></label></div>`}
+  <label>Fecha<input name="fecha" type="date" value="${esc(x.fecha||today())}" max="${today()}" required></label>
+  <label>Nota<input name="nota" value="${esc(x.nota||'')}" placeholder="Opcional"></label>
+  <div class="row" style="margin-top:12px"><button type="button" data-registros="${col}">Cancelar</button><button class="go">Guardar cambios</button></div></form>`);
+ const f=$('fCorr');if(cosecha)f.unidad.onchange=()=>{f.cant.step=f.unidad.value==='kg'?'0.1':'1'};
+ f.onsubmit=e=>{e.preventDefault();let o;
+  if(cosecha){const uu=f.unidad.value,n=Number(f.cant.value)||0;o={...x,cultivo:f.cultivo.value,fecha:f.fecha.value,nota:f.nota.value.trim()};
+   if(uu==='kg'){o.kg=n;delete o.cant;delete o.unidad}else{o.cant=n;o.unidad=uu;o.kg=0}}
+  else o={...x,zona:Number(f.zona.value),minutos:Number(f.minutos.value)||0,litros:Number(f.litros.value)||0,fecha:f.fecha.value,nota:f.nota.value.trim()};
+  put(col,id,o);window.FX&&FX.play('ok');flash('Corregido');registros(col)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-editreg]');if(!b)return;const [col,id]=b.dataset.editreg.split(':');window.FX&&FX.play('tic');editarReg(col,id)});
