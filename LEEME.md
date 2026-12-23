@@ -45,7 +45,7 @@ El cálculo del sol es el de la NOAA (`posSol` y `diaSol` en `js/clima.js`), exa
 Fuera de Claude todo se guarda en el navegador. En **Conexiones (engrane) › Respaldo de tus datos**:
 - **Exportar respaldo** baja un archivo `huerto-respaldo-AAAA-MM-DD.json` con riegos, cosechas, notas, camas, cámaras, fotos y metas.
 - **Importar respaldo** reemplaza los datos actuales por los del archivo (pide confirmación).
-- Haz uno cada mes; la app te avisa cuando pasan más de 30 días.
+- Haz uno cada mes; la lista de Hoy te avisa cuando pasan más de 30 días.
 
 Las fotos que subes se achican a 1800 px (la del huerto) o 1280 px (las de cámaras) para que quepan en el navegador. Si aun así se llena, sale un aviso arriba.
 
@@ -99,16 +99,18 @@ Fuera de Claude los datos empiezan con tus 12 cultivos de ejemplo y se guardan e
 
 ## Modo Producción (metas del mes)
 
-Arriba de la foto hay dos modos: **Estado** (salud, riego, etapas) y **Producción**. En Producción la misma foto pinta cada cama según su meta del mes (verde al ritmo, ámbar atrasado, rojo cuando se viene falta de producción) y el panel muestra:
+Uno de los modos de arriba es **Producción**. En Producción la misma foto pinta cada cama según su meta del mes (verde al ritmo, ámbar atrasado, rojo cuando se viene falta de producción) y el panel muestra:
 
 - Cuánto llevas cosechado contra la meta del mes y cuánto te falta por semana.
 - Plantas que necesitas produciendo a la vez, cuántas sembrar y cada cuándo.
 - Un pronóstico de 12 semanas: lo que ya está sembrado contra lo que necesitas.
 - El plan de siembra exacto (cuántas y qué día) para no quedarte corto, y alertas cuando no alcanza.
 
-Para que el pronóstico sea exacto, anota lo que ya tienes sembrado ("Ya tengo sembrado") y cada siembra nueva ("Sembré"). Con 3 cosechas o más anotadas en 6 semanas, la app ajusta el rendimiento a lo que dan tus plantas de verdad. Las siembras sugeridas también salen en el Plan de la semana. El código está en `js/metas.js` (los valores de partida de cada cultivo están en `PERFIL`).
+Para que el pronóstico sea exacto, anota cada siembra en Sembrar o en Mis plantas. Con 3 cosechas o más anotadas en 6 semanas, la app ajusta el rendimiento a lo que dan tus plantas de verdad. Las siembras sugeridas también salen en el Plan de la semana. El código está en `js/metas.js` (los valores de partida de cada cultivo están en `PERFIL`).
 
 **Las tres pestañas de Producción**
+
+Lo plantado vive en un solo lugar: los `lotes` de Mis plantas. Sembrar, Metas, las camas de la foto, el calendario y la lista de Hoy leen de ahí (`siembraDe`, `vivasDe` en `nucleo.js`; `estado`, `cuenta` y `sacar` en `plantas.js`). Al cosechar, lo que se corta una vez (rábano, papa…) sale del inventario; lo que da por semanas sigue hasta que termina su temporada, y entonces la app pide sacarlo. Los días a cosecha también son uno solo: `cultivos/<id>.dias`.
 
 1. **Sembrar** (`js/sembrar.js`): "Ya tengo" y "Me faltan", con las plantas y los árboles. `plan(c)` es la única cuenta de cuántas quieres, cuántas tienes, cuántas faltan y cuántas sembrar ahora; los avisos y el detalle de Metas la usan también. Al tocar una planta se cambia "Quieres tener" (se guarda en `cultivos/<id>.quiero`; en 0 la planta sale de la lista) o se anota la siembra. Sin meta ni número propio se usa lo sugerido para una familia de 4 (`PERFIL`).
 2. **Mis plantas** (`js/plantas.js`): el inventario, una casilla por planta con el total de todas sus siembras, árboles incluidos. Los botones de arriba filtran por lugar (semillero, torres, huerto, árboles).

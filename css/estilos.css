@@ -1233,7 +1233,7 @@ ul.alertas.suave li.a-bad{background:rgba(255,255,255,.04);border-color:var(--am
 .iv-l{position:absolute;left:7px;top:7px;display:grid;justify-items:start;gap:1px;font-size:12px;line-height:1.25;font-weight:600}.iv-l i{font-style:normal}
 .iv-c{font:700 14px/1.15 Manrope,sans-serif}.iv-s{font-size:12px;font-weight:500;line-height:1.25;color:#c3cbd1}
 .iv-b{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.1)}.iv-b:empty{display:none}.iv-b u{display:block;height:100%;background:#7ed957}
-.iv.st-tarde{border-color:#e06a35}.iv.st-tarde .iv-s{color:#ffb08a;font-weight:700}
+.iv.st-tarde,.iv.st-fin{border-color:#e06a35}.iv.st-tarde .iv-s,.iv.st-fin .iv-s{color:#ffb08a;font-weight:700}
 .iv.st-lista,.iv.st-mueve{border-color:#a9d957}.iv.st-lista .iv-s,.iv.st-mueve .iv-s{color:var(--lime);font-weight:700}
 .iv.elegido{border-color:#ffb703;box-shadow:0 0 0 3px rgba(255,183,3,.4)}
 .iv.mas{background:none;border-style:dashed}.iv.mas .iv-d{font:500 34px Manrope,sans-serif;color:#c3cbd1}
@@ -1295,3 +1295,6 @@ ul.alertas.suave li.a-bad{background:rgba(255,255,255,.04);border-color:var(--am
 .bed.agua .tq>b,.bed.agua .tq>small{display:block}
 .bed.agua .tq .tqt{display:flex;flex-direction:column;align-items:flex-start}
 .bed.agua .tq::after{display:none}
+
+/* el tinaco siempre arriba de la etiqueta de una cama vacía que quede encima */
+.bed.agua{z-index:3}

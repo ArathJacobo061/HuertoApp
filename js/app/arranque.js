@@ -2,7 +2,7 @@
 // Se carga como script normal: comparte nombres con los demás archivos de js/app/ (ver index.html).
 
 // ===== Puente para la pestaña 3D y navegación por pestañas =====
-window.HUERTO={render:()=>render(),pintaCamas:()=>pintaCamas(),LUGAR,achicarFoto,flash,humZona,cosechaEst,SAL,today,parse,zcol,zoneState,valveOn,zonas,sens,lastLectura,WMO,S,put,del,uid,esc,num,fmtD,openSheet,closeSheet,enTemporada,foto,zona,bedInfo,cname,haNum,HA,selectBed,WX:()=>WX,sample:()=>sample,assets:()=>assets,haUrl:()=>{try{return localStorage.getItem('ha-url')||''}catch(e){return ''}}};
+window.HUERTO={viva,vivasDe,siembraDe,frutaDe,render:()=>render(),pintaCamas:()=>pintaCamas(),LUGAR,achicarFoto,flash,humZona,cosechaEst,SAL,today,parse,zcol,zoneState,valveOn,zonas,sens,lastLectura,WMO,S,put,del,uid,esc,num,fmtD,openSheet,closeSheet,enTemporada,foto,zona,bedInfo,cname,haNum,HA,selectBed,WX:()=>WX,sample:()=>sample,assets:()=>assets,haUrl:()=>{try{return localStorage.getItem('ha-url')||''}catch(e){return ''}}};
 function tab(){const v=location.hash==='#vista'?'vista':'tablero';$('t-tablero').classList.toggle('on',v==='tablero');$('t-vista').classList.toggle('on',v==='vista');document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));if(v==='vista'&&window.V3D)window.V3D.abrir()}
 window.addEventListener('hashchange',tab);setTimeout(tab,0);
 
@@ -72,9 +72,14 @@ function juntarBola(){const B='lechuga_bola',R='lechuga_romana';const r=S.cultiv
  if(mr&&!mb){const o={...mr,cultivo:B};delete o.antes;put('metas','m-'+B,o);del('metas',mr.id)}
  if(!r)return;const o={...catalogo().find(c=>c.id===B),...(b||{})};if(r.siembra&&(!o.siembra||r.siembra<o.siembra))o.siembra=r.siembra;if(o.quiero==null&&r.quiero!=null)o.quiero=r.quiero;
  put('cultivos',B,o);if(!(mb&&mr))del('cultivos',R)}
+// Metas viejas que guardaban sus plantas aparte: pasan a Mis plantas, que es la única cuenta (una sola vez)
+function siembrasALotes(){if(S.ajustes.some(x=>x.id==='siembrasLotes'))return;
+ S.metas.filter(m=>!S.lotes.some(l=>l.cultivo===m.cultivo)).forEach(m=>{const ss=Array.isArray(m.siembras)&&m.siembras.length?m.siembras:m.ultima&&Number(m.plantas)>0?[{fecha:m.ultima,n:Number(m.plantas)}]:[];
+  ss.filter(x=>x.fecha&&Number(x.n)>0).forEach((x,i)=>put('lotes','meta-'+m.cultivo+'-'+i,{cultivo:m.cultivo,n:Number(x.n),fecha:x.fecha,donde:'cama',torre:'',brote:x.fecha,ts:Date.now()}))});
+ put('ajustes','siembrasLotes',{v:1})}
 let sincronizado=false;
 // Deja exactamente las plantas del catálogo: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(regresaBrocoli,1900);setTimeout(juntarBola,2000);setTimeout(camasLibres,2100);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(regresaBrocoli,1900);setTimeout(juntarBola,2000);setTimeout(camasLibres,2100);setTimeout(siembrasALotes,2200);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});

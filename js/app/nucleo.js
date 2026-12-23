@@ -62,14 +62,30 @@ const zona=n=>zonas().find(z=>z.n==n)||{n:Number(n),nombre:'Zona '+n,flujo:0,dia
 const zcol=n=>ZCOL[(n-1)%ZCOL.length];
 function proxRiegos(z,dias){const out=[];if(!z.dias||!z.dias.length)return out;const now=new Date();const[h,m]=(z.hora||'07:00').split(':').map(Number);
  for(let i=0;i<dias;i++){const d=addD(now,i);d.setHours(h,m,0,0);if(z.dias.includes(d.getDay())&&d>now)out.push(d)}return out}
-function cosechaEst(c){const s=parse(c.siembra);if(!s||!c.dias)return null;return addD(s,Number(c.dias))}
+// ----- Siembras: la única fuente de qué hay plantado son los "lotes" -----
+// viva: ni fallida ni terminada (`fin` = día en que se sacaron las plantas)
+const viva=l=>!l.fallo&&!l.fin;
+const vivasDe=id=>S.lotes.filter(l=>l.cultivo===id&&viva(l));
+const yaTermino=l=>!!(window.PLANTAS&&PLANTAS.estado(l).k==='fin');
+// fecha de la siembra más vieja que sigue dando o creciendo (primero la de la cama). `siembra` del cultivo solo cuenta si nunca hubo lotes.
+function siembraDe(c){const V=vivasDe(c.id).filter(l=>!yaTermino(l)),en=V.filter(l=>l.donde==='cama');
+ const f=(en.length?en:V).map(l=>l.fecha).filter(Boolean).sort()[0];return f||(S.lotes.some(l=>l.cultivo===c.id)?'':c.siembra||'')}
+function cosechaEst(c){const s=parse(siembraDe(c));if(!s||!c.dias)return null;return addD(s,Number(c.dias))}
+// cómo va la fruta de un árbol; lo anotado caduca, para no decir "fruta verde" todo el año
+function frutaDe(c){const f=c.fruta||'';if(!f||!c.frutaDesde)return f;const d=daysBetween(c.frutaDesde,today());
+ if(f==='madura'){if(d>30&&!enTemporada(c))return'';const u=S.cosechas.filter(k=>k.cultivo===c.id).map(k=>k.fecha).sort().pop();return Math.min(d,u?daysBetween(u,today()):999)>30?'':f}
+ return d>(f==='flor'?120:150)?'':f}
 function maxGap(z){if(!z.dias||!z.dias.length)return 99;const d=[...z.dias].sort();let g=0;d.forEach((x,i)=>{const n=i<d.length-1?d[i+1]:d[0]+7;g=Math.max(g,n-x)});return g}
 const ultimoRiego=n=>S.riegos.filter(x=>x.zona==n).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]||null;
 function enTemporada(c){const t=(c.temporada||'').toLowerCase();if(t.includes('todo'))return true;const m=t.match(/(\w{3}) a (\w{3})/);if(!m)return false;const a=MES.indexOf(m[1]),b=MES.indexOf(m[2]),k=new Date().getMonth();if(a<0||b<0)return false;return a<=b?k>=a&&k<=b:k>=a||k<=b}
-const lastLectura=f=>[...S.bitacora].filter(b=>b[f]!=null&&b[f]!=='').sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0))[0];
+const lastLectura=f=>[...S.bitacora].filter(b=>!b.ejemplo&&b[f]!=null&&b[f]!=='').sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0))[0];
 function cropState(c,atr){const t=today();let st='ok',info='',pct=null;
- if(c.tipo==='perenne'){if(c.fruta==='madura'){st='lime';info='Fruta lista'}else if(c.fruta==='verde')info='Fruta verde';else if(c.fruta==='flor')info='En flor';else if(enTemporada(c)){st='lime';info='En temporada'}else info=c.temporada||'Perenne'}
- else{const d=cosechaEst(c);if(!d){st='off';info='Falta fecha'}else{const s=parse(c.siembra);pct=Math.max(0,Math.min(100,(parse(t)-s)/(d-s)*100));if(pct>=100){st='lime';info='Lista'}else info='Cosecha '+fmtD(ymd(d))}}
+ if(c.tipo==='perenne'){const fr=frutaDe(c);if(!Number(c.arboles)){st='off';info='Sin plantar'}else if(fr==='madura'){st='lime';info='Fruta lista'}else if(fr==='verde')info='Fruta verde';else if(fr==='flor')info='En flor';else if(enTemporada(c)){st='lime';info='En temporada'}else info=c.temporada||'Perenne'}
+ else{const V=vivasDe(c.id),en=V.filter(l=>l.donde==='cama');
+  // sembrada, pero no en su cama: está en la torre o germinando
+  if(V.length&&!en.length)return{st:'off',info:V.some(l=>l.donde==='torre')?'En la torre':'En semillero',pct:null,fuera:true};
+  if(en.length&&en.every(yaTermino))return{st:'warn',info:'Ya terminó',pct:100};
+  const d=cosechaEst(c);if(!d){st='off';info='Sin sembrar'}else{const s=parse(siembraDe(c));pct=Math.max(0,Math.min(100,(parse(t)-s)/(d-s)*100));if(pct>=100){st='lime';info='Lista'}else info='Cosecha '+fmtD(ymd(d))}}
  if(atr&&st==='ok')st='warn';return{st,info,pct}}
 function zoneState(z){const ur=ultimoRiego(z.n);const hace=ur?daysBetween(ur.fecha,today()):null;return{ur,hace,atr:ur?hace>maxGap(z)+1:false}}
 

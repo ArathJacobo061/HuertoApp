@@ -2,7 +2,9 @@
 // Se carga como script normal: comparte nombres con los demás archivos de js/app/ (ver index.html).
 
 // ===== Render del tablero =====
-let regTipo='riego',verTodo=false;
+let regTipo='riego',verTodo=false,feedN=60;
+// la lista de + Anotar enseña lo mismo que la pestaña elegida: los riegos diarios ya no tapan las cosechas
+const FCOL={riego:'riegos',cosecha:'cosechas',nota:'bitacora'};
 const TN={nota:'Nota',abono:'Abono',plaga:'Plaga',lectura:'Lectura',poda:'Poda'};
 const cname=id=>(S.cultivos.find(c=>c.id===id)||{nombre:'—'}).nombre;
 function relDia(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const n=Math.round((x-parse(today()))/864e5);return n===0?'hoy':n===1?'mañana':DIAS[d.getDay()]+' '+d.getDate()}
@@ -52,7 +54,7 @@ function render(){
  $('valves').innerHTML=ZS.map(z=>{const on=valveOn(z);const nx=proxRiegos(z,8)[0];
   return `<div class="valve"><div><b><span class="zdot" style="background:${zcol(z.n)}"></span>${esc(z.nombre)}</b><div class="sub" style="margin:2px 0 0">${on?'Regando ahora'+(f!=null?' · '+num(f,1)+' L/min':''):nx?'Próximo: '+relDia(nx)+' '+esc(z.hora)+' · '+num(z.minutos)+' min':'Sin programa'}</div></div>${valveBtn(z)||`<button class="x" data-zone="${z.n}">Programa</button>`}</div>`}).join('')||'<p class="empty">Agrega una zona desde el huerto.</p>';
  const pil=S.tareas.find(x=>/pila/i.test(x.texto||'')&&!x.hecha);
- $('battSub').textContent=pil?(pil.vence?'Revisar pilas el '+fmtD(pil.vence):'Revisar pilas pronto'):'Agrega una tarea para revisar las pilas';
+ $('battSub').innerHTML=esc(pil?(pil.vence?(pil.vence<t?'Tocaba revisar las pilas el ':'Revisar pilas el ')+fmtD(pil.vence):'Revisar pilas pronto'):'Sin fecha para revisar las pilas')+' · <button type="button" class="link" data-pilas>Las cambié hoy</button>';
  $('battFill').setAttribute('fill',pil&&pil.vence&&pil.vence<=t?'#f2b84b':'#5fd07e');
 
  // plan (oculto por ahora: solo se calcula si su tarjeta se ve)
@@ -83,8 +85,10 @@ function render(){
  const feed=[...S.riegos.map(x=>({...x,col:'riegos',k:'Riego',c:'c-water',txt:zona(x.zona).nombre+' · '+num(x.minutos)+' min · '+num(x.litros)+' L'})),
   ...S.cosechas.map(x=>({...x,col:'cosechas',k:'Cosecha',c:'c-lime',txt:cname(x.cultivo)+' · '+(x.unidad&&x.unidad!=='kg'?num(x.cant)+' '+(x.unidad==='pieza'?'piezas':'manojos'):num(x.kg,2)+' kg')})),
   ...S.bitacora.map(x=>({...x,col:'bitacora',k:TN[x.tipo]||'Nota',c:x.tipo==='plaga'?'c-bad':'',txt:x.texto+(x.humedad!==''&&x.humedad!=null?' · humedad '+x.humedad+'%':'')+(x.temp!==''&&x.temp!=null?' · '+x.temp+' °C':'')}))]
+  .filter(x=>x.col===FCOL[regTipo])
   .sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
- $('feed').innerHTML=feed.slice(0,verTodo?60:6).map(x=>`<li><div class="day"><small>${MES[parse(x.fecha).getMonth()]}</small><b>${parse(x.fecha).getDate()}</b></div><div class="grow">${esc(x.txt)}${x.nota?`<div class="lines">${esc(x.nota)}</div>`:''}</div>${x.ejemplo?'<span class="chip c-bad">ejemplo</span>':''}<span class="chip ${x.c}">${esc(x.k)}</span><button class="x" data-del="${x.col}/${esc(x.id)}" aria-label="Borrar">✕</button></li>`).join('')||'<li class="empty">Aún no hay registros.</li>';
+ $('feed').innerHTML=feed.slice(0,verTodo?feedN:6).map(x=>`<li><div class="day"><small>${MES[parse(x.fecha).getMonth()]}</small><b>${parse(x.fecha).getDate()}</b></div><div class="grow">${esc(x.txt)}${x.nota?`<div class="lines">${esc(x.nota)}</div>`:''}</div>${x.ejemplo?'<span class="chip c-bad">ejemplo</span>':''}<span class="chip ${x.c}">${esc(x.k)}</span><button class="x" data-del="${x.col}/${esc(x.id)}" aria-label="Borrar">✕</button></li>`).join('')||'<li class="empty">Aún no hay registros.</li>';
+ if(verTodo&&feed.length>feedN)$('feed').innerHTML+=`<li><button type="button" class="link" data-feed-mas>Ver más (faltan ${feed.length-feedN})</button></li>`;
  $('verTodo').textContent=verTodo?'Ver menos':'Ver todo ('+feed.length+')';
 
  const ej=S.riegos.concat(S.cosechas,S.bitacora,S.tareas).some(x=>x.ejemplo);
@@ -97,7 +101,7 @@ function renderReg(){const f=$('fReg');if(f.contains(document.activeElement)&&f.
  const zo=zonas().map(z=>`<option value="${z.n}">${esc(z.nombre)}</option>`).join('');
  const co=[...S.cultivos].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
  f.innerHTML=regTipo==='riego'?`<label>Zona<select name="zona">${zo}</select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Minutos<input type="number" name="minutos" min="1" value="20" required></label><label class="g">Nota<input name="nota" placeholder="Opcional"></label><button class="go">Guardar riego</button>`
- :regTipo==='cosecha'?`<label>Cultivo<select name="cultivo">${co}</select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Cantidad<input type="number" name="cant" min="0" step="any" required></label><label>Unidad<select name="unidad"><option value="kg">kg</option><option value="pieza">piezas</option><option value="manojo">manojos</option></select></label><label class="g">Nota<input name="nota" placeholder="Calidad, plagas…"></label><button class="go">Guardar cosecha</button>`
+ :regTipo==='cosecha'?`<label>Cultivo<select name="cultivo">${co}</select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Cantidad<input type="number" name="cant" min="0" step="any" required></label><label>Unidad<select name="unidad"><option value="kg">kg</option><option value="pieza">piezas</option><option value="manojo">manojos</option></select></label><label data-saca hidden>Plantas que sacaste<input type="number" name="plantas" min="0" value="0"></label><label class="g">Nota<input name="nota" placeholder="Calidad, plagas…"></label><button class="go">Guardar cosecha</button>`
  :`<label>Tipo<select name="tipo"><option value="nota">Nota</option><option value="lectura">Lectura</option><option value="abono">Abono</option><option value="plaga">Plaga</option><option value="poda">Poda</option></select></label><label>Fecha<input type="date" name="fecha" value="${t}" required></label><label>Humedad %<input type="number" name="humedad" min="0" max="100"></label><label>Temp °C<input type="number" name="temp" step="0.1"></label><label class="g" style="flex-basis:100%">Qué pasó<input name="texto" required placeholder="Ej. pulgón en las lechugas, apliqué jabón potásico"></label><button class="go">Guardar nota</button>`}
 
 // ===== Hoja de detalles (zonas y cultivos) =====
@@ -126,17 +130,16 @@ function cropSheet(id,zn){const nuevo=!id;const c=nuevo?{nombre:'',zona:zn||(zon
   <label>Nombre<input name="nombre" value="${esc(c.nombre)}" required></label>
   <div style="display:flex;flex-wrap:wrap;gap:10px"><label>Zona<select name="zona">${zonas().map(z=>`<option value="${z.n}" ${c.zona==z.n?'selected':''}>${esc(z.nombre)}</option>`).join('')}</select></label>
   <label>Tipo<select name="tipo"><option value="anual" ${c.tipo!=='perenne'?'selected':''}>De temporada</option><option value="perenne" ${c.tipo==='perenne'?'selected':''}>Árbol o perenne</option></select></label></div>
-  <div style="display:flex;flex-wrap:wrap;gap:10px"><label>Siembra o trasplante<input type="date" name="siembra" value="${esc(c.siembra||'')}"></label><label>Días a cosecha<input type="number" name="dias" min="1" value="${esc(c.dias||'')}"></label></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">${S.lotes.some(l=>l.cultivo===c.id)?`<p class="sub" style="margin:0;flex-basis:100%">Sus siembras y fechas están en Producción › Mis plantas.</p>`:`<label>Siembra o trasplante<input type="date" name="siembra" value="${esc(c.siembra||'')}"></label>`}<label>Días a cosecha<input type="number" name="dias" min="1" value="${esc(c.dias||'')}"></label></div>
   <label>Temporada de cosecha (árboles)<input name="temporada" value="${esc(c.temporada||'')}" placeholder="Ej. May a ago"></label>
-  ${nuevo?'':`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:10px;border-top:1px solid var(--edge)"><label>Cosechar hoy (kg)<input type="number" id="kgHoy" min="0" step="0.05"></label><button type="button" id="cosHoy">Anotar cosecha</button></div>`}
+  ${nuevo?'':`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:10px;border-top:1px solid var(--edge)"><button type="button" data-cosecha-de="${esc(id)}">Anotar cosecha</button></div>`}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="go">Guardar</button><button type="button" data-close>Cancelar</button>${nuevo?'':`<button type="button" class="x" id="delCrop" style="margin-left:auto">Quitar cultivo</button>`}</div></div></form>`);
- $('fCrop').addEventListener('submit',e=>{e.preventDefault();const f=e.target;put('cultivos',id||uid(),{...c,nombre:f.nombre.value.trim(),zona:Number(f.zona.value),tipo:f.tipo.value,siembra:f.siembra.value,dias:Number(f.dias.value)||null,temporada:f.temporada.value.trim()});closeSheet()});
- const ch=$('cosHoy');ch&&ch.addEventListener('click',()=>{const v=Number($('kgHoy').value);if(!v)return;put('cosechas',uid(),{cultivo:id,fecha:today(),kg:v,nota:'',ts:Date.now()});closeSheet()});
+ $('fCrop').addEventListener('submit',e=>{e.preventDefault();const f=e.target;put('cultivos',id||uid(),{...c,nombre:f.nombre.value.trim(),zona:Number(f.zona.value),tipo:f.tipo.value,siembra:f.siembra?f.siembra.value:c.siembra||'',dias:Number(f.dias.value)||null,temporada:f.temporada.value.trim()});closeSheet()});
  const dc=$('delCrop');dc&&dc.addEventListener('click',()=>{del('cultivos',id);closeSheet()})}
 
 // ===== Eventos =====
 function act(el){
- if(el.dataset.del){const[c,id]=el.dataset.del.split('/');del(c,id)}
+ if(el.dataset.del){const[c,id]=el.dataset.del.split('/');if(c==='riegos')saltaLlave(S.riegos.find(x=>x.id===id));del(c,id)}
  else if(el.dataset.crop)cropSheet(el.dataset.crop);
  else if(el.dataset.zone)zoneSheet(Number(el.dataset.zone));
  else if(el.dataset.newzone)zoneSheet(Math.max(0,...zonas().map(z=>z.n))+1,true);
@@ -146,22 +149,48 @@ function act(el){
 }
 document.addEventListener('click',e=>{if($('sheet').contains(e.target)&&!e.target.closest('[data-valve]'))return;const el=e.target.closest('[data-crop],[data-zone],[data-del],[data-newcrop],[data-newzone],[data-valve],#limpiaHechas');if(el)act(el)});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.tar){const x=S.tareas.find(y=>y.id===t.dataset.tar);if(x)put('tareas',x.id,{...x,hecha:t.checked})}});
-$('fReg').addEventListener('change',e=>{if(e.target.name==='cultivo'){const m=S.metas.find(x=>x.cultivo===e.target.value);e.target.form.unidad.value=m&&m.u||'kg'}});
-$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;regTipo=b.dataset.f;[...$('seg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderReg()});
-$('verTodo').addEventListener('click',()=>{verTodo=!verTodo;render()});
+// unidad y plantas que se sacan: las mismas cuentas que la hoja de Cosecha
+function regCosecha(todo){const f=$('fReg');if(regTipo!=='cosecha'||!f.cultivo||!window.METAS||!window.PLANTAS)return;if(todo){f.unidad.value=METAS.unidad(f.cultivo.value);f.plantas.dataset.tocado=''}
+ const d=METAS.saca(f.cultivo.value,Number(f.cant.value)||0,f.unidad.value),l=f.querySelector('[data-saca]');l.hidden=!d;if(d&&!f.plantas.dataset.tocado)f.plantas.value=d.n}
+$('fReg').addEventListener('change',e=>{if(e.target.name==='plantas')e.target.dataset.tocado='1';else regCosecha(e.target.name==='cultivo')});
+$('fReg').addEventListener('input',e=>{if(e.target.name==='plantas')e.target.dataset.tocado='1';else if(e.target.name==='cant')regCosecha()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;regTipo=b.dataset.f;[...$('seg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));feedN=60;render();regCosecha(true)});
+$('verTodo').addEventListener('click',()=>{verTodo=!verTodo;feedN=60;render()});
+$('feed').addEventListener('click',e=>{if(e.target.closest('[data-feed-mas]')){feedN+=60;render()}});
+// tareas de la lista de Hoy: marcarlas hechas o dejarlas para después. La de las pilas se vuelve a poner sola a los 90 días.
+function pilasHoy(){const x=S.tareas.find(y=>/pila/i.test(y.texto||'')&&!y.hecha)||{};put('tareas',x.id||'pilas',{texto:'Revisar o cambiar las pilas de la llave de riego',...x,hecha:false,vence:ymd(addD(new Date(),90))});flash('Anotado. Te vuelvo a avisar en 3 meses.',4000)}
+function hojaTarea(id){const x=S.tareas.find(y=>y.id===id);if(!x)return;
+ openSheet(`<h2>${esc(x.texto)}</h2><p class="sub" style="margin:0 0 14px">Era para el ${fmtD(x.vence)}.</p><div class="opts"><button type="button" class="go" id="tarOk">Ya lo hice</button><button type="button" id="tarLuego">Recordarme en una semana</button><button type="button" data-close>Cerrar</button></div>`);
+ $('tarOk').onclick=()=>{closeSheet();if(/pila/i.test(x.texto))pilasHoy();else{put('tareas',id,{...x,hecha:true,hechaEl:today()});flash('Hecho: '+x.texto,4000)}};
+ $('tarLuego').onclick=()=>{closeSheet();put('tareas',id,{...x,vence:ymd(addD(new Date(),7))})}}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-tarea],[data-pilas],[data-cosecha-de],[data-respaldo]');if(!el)return;
+ if(el.dataset.tarea)hojaTarea(el.dataset.tarea);
+ else if(el.dataset.cosechaDe)METAS.cosechar(el.dataset.cosechaDe);
+ else if('respaldo' in el.dataset)$('cfgBtn').click();
+ else pilasHoy()});
 $('fReg').addEventListener('submit',e=>{e.preventDefault();const f=e.target,ts=Date.now();
  if(regTipo==='riego'){const z=Number(f.zona.value),m=Number(f.minutos.value);put('riegos',uid(),{zona:z,fecha:f.fecha.value,minutos:m,litros:Math.round(m*(zona(z).flujo||0)*10)/10,nota:f.nota.value.trim(),ts})}
- else if(regTipo==='cosecha'){const u=f.unidad.value,v=Number(f.cant.value);put('cosechas',uid(),u==='kg'?{cultivo:f.cultivo.value,fecha:f.fecha.value,kg:v,nota:f.nota.value.trim(),ts}:{cultivo:f.cultivo.value,fecha:f.fecha.value,cant:v,unidad:u,kg:0,nota:f.nota.value.trim(),ts})}
+ else if(regTipo==='cosecha'){const u=f.unidad.value,v=Number(f.cant.value);put('cosechas',uid(),u==='kg'?{cultivo:f.cultivo.value,fecha:f.fecha.value,kg:v,nota:f.nota.value.trim(),ts}:{cultivo:f.cultivo.value,fecha:f.fecha.value,cant:v,unidad:u,kg:0,nota:f.nota.value.trim(),ts});
+  const l=f.querySelector('[data-saca]');if(l&&!l.hidden&&window.PLANTAS)PLANTAS.sacar(f.cultivo.value,Number(f.plantas.value)||0,f.fecha.value)}
  else put('bitacora',uid(),{tipo:f.tipo.value,fecha:f.fecha.value,texto:f.texto.value.trim(),humedad:f.humedad.value,temp:f.temp.value,ts});
- document.activeElement.blur();f.dataset.t='';renderReg()});
+ document.activeElement.blur();f.dataset.t='';renderReg();regCosecha(true)});
 $('fTar').addEventListener('submit',e=>{e.preventDefault();put('tareas',uid(),{texto:$('tTxt').value.trim(),vence:$('tVence').value,hecha:false,ts:Date.now()});$('tTxt').value='';$('tVence').value=''});
 // La llave de pilas riega sola: la app anota esos riegos sola, sin que haya que tocar nada.
-// Solo los últimos 3 días (para no inventar historia vieja) y solo si Home Assistant no está midiendo los riegos de verdad.
-function anotaLlave(){if(HA.ok)return 0;const t=today();let n=0;
- zonas().forEach(zo=>{if(!zo.dias||!zo.dias.length)return;const[h,m]=(zo.hora||'07:00').split(':').map(Number);
-  for(let i=2;i>=0;i--){const d=addD(parse(t),-i);const f=ymd(d);if(!zo.dias.includes(d.getDay()))continue;const at=new Date(d);at.setHours(h,m+(Number(zo.minutos)||0));if(at>new Date())continue;
-   if(S.riegos.some(r=>r.zona==zo.n&&r.fecha===f))continue;
-   put('riegos',uid(),{zona:zo.n,fecha:f,minutos:zo.minutos,litros:Math.round(zo.minutos*(zo.flujo||0)*10)/10,nota:'Llave programada',ts:Date.now()});n++}});
+// Llena desde el último riego de la llave que quedó anotado (hasta 21 días, por si no abriste la app en vacaciones);
+// la primera vez, solo 3 días. Solo si Home Assistant no está midiendo los riegos de verdad.
+const LLAVE='Llave programada';
+const llaveSin=()=>{const a=S.ajustes.find(x=>x.id==='llaveSin');return a&&Array.isArray(a.l)?a.l:[]};
+// si borras un riego de la llave es que ese día no regó: se recuerda para no volver a anotarlo
+function saltaLlave(r){if(r&&r.nota===LLAVE)put('ajustes','llaveSin',{l:[...llaveSin(),r.zona+'|'+r.fecha].slice(-60)})}
+let llaveVa=false;
+async function anotaLlave(){if(HA.ok||llaveVa)return 0;llaveVa=true;try{return await llenaLlave()}finally{llaveVa=false}}
+async function llenaLlave(){const t=today();let n=0;const sin=new Set(llaveSin());
+ const ult=S.riegos.filter(r=>r.nota===LLAVE).map(r=>r.fecha).sort().pop();const atras=ult?Math.max(3,Math.min(21,daysBetween(ult,t)+1)):3;
+ for(const zo of zonas()){if(!zo.dias||!zo.dias.length)continue;const[h,m]=(zo.hora||'07:00').split(':').map(Number);
+  for(let i=atras-1;i>=0;i--){const d=addD(parse(t),-i);const f=ymd(d);if(!zo.dias.includes(d.getDay()))continue;const at=new Date(d);at.setHours(h,m+(Number(zo.minutos)||0));if(at>new Date())continue;
+   if(sin.has(zo.n+'|'+f)||S.riegos.some(r=>r.zona==zo.n&&r.fecha===f))continue;
+   // el mismo id en todos tus dispositivos: dos abiertos a la vez no lo anotan doble
+   await put('riegos','llave-'+zo.n+'-'+f,{zona:zo.n,fecha:f,minutos:zo.minutos,litros:Math.round(zo.minutos*(zo.flujo||0)*10)/10,nota:LLAVE,ts:Date.now()});n++}}
  return n}
 setInterval(anotaLlave,10*60*1000);
 $('fHA').addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem('ha-url',$('haUrl').value.trim());localStorage.setItem('ha-tok',$('haTok').value.trim())}catch(x){}$('haTok').value='';HA.intentos=0;HA.malToken=false;haConnect()});
