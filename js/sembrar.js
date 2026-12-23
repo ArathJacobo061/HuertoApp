@@ -29,8 +29,8 @@ function plan(c){const {S}=H();const M=window.METAS;const h=hoy0();const arbol=c
  const fijo=c.quiero!=null&&c.quiero!=='';
  if(arbol){const tiene=Number(c.arboles)||0,need=fijo?Number(c.quiero):Math.max(1,tiene),falta=Math.max(0,need-tiene);
   return{k:need===0&&!tiene?'no':falta?'ya':'ok',arbol,need,sug:1,tiene,falta,n:falta,d:h,donde:'cama',quedan:12}}
- const tiene=S.lotes.filter(l=>l.cultivo===c.id&&!l.fallo).reduce((a,l)=>a+Number(l.n||0),0);const donde=como(c.id)[0];
- const meta=S.metas.find(x=>x.cultivo===c.id&&Number(x.meta)>0);const m=meta||(M?{...M.perfil(c),cultivo:c.id}:null);
+ const tiene=window.PLANTAS?PLANTAS.cuenta(c.id):0;const donde=como(c.id)[0];
+ const meta=S.metas.find(x=>x.cultivo===c.id&&Number(x.meta)>0);const m=M?M.perfilDe(c):null;
  const r=m&&M?M.calc(m):{};const sug=r.enHuerto||(donde==='cama'?12:6);const need=fijo?Number(c.quiero):sug;const falta=Math.max(0,need-tiene);
  const ep=epoca(c.id,h.getMonth());const o={need,sug,meta:meta||null,tiene,falta,donde,fijo,quedan:ep.quedan,fin:ep.fin,n:0};
  if(need===0)return{...o,k:'no'};
@@ -76,7 +76,7 @@ function panel(){const {S}=H();const cs=S.cultivos;if(!cs.length)return'<p class
 function hoja(id){const {S,esc,cname,openSheet,closeSheet,put,uid,flash}=H();const c0=S.cultivos.find(x=>x.id===id);if(!c0)return;
  const c=()=>S.cultivos.find(x=>x.id===id)||c0;let p=plan(c0);const arbol=p.arbol;const n0=p.n||(p.sig&&p.sig.n)||1;const b=brota(id);const nom=esc(cname(id).toLowerCase());
  const razon=()=>p.fijo?`Lo elegiste tú. Lo sugerido son ${p.sug}.`:arbol?'':p.meta?`Calculado para tu meta de ${H().num(p.meta.meta)} ${p.meta.u==='kg'?'kg':p.meta.u==='pieza'?'piezas':'manojos'} al mes.`:'Sugerido para una familia de 4. Cámbialo si quieres más o menos.';
- const estado=()=>p.k==='no'?'Fuera de tu lista. Sube "Quieres tener" para regresarla.':p.k==='ok'?(p.sig?`Completa. La siguiente tanda son ${p.sig.n}, ${cuando(p.sig.d)}.`:'Ya la tienes completa.'):arbol?'Todavía te falta plantarla.':p.k==='fuera'?`Ahora no es su época en Culiacán. Siémbrala en ${MES[p.vuelve]}.`:`Siembra ${p.n} ${cuando(p.d)}.${p.quedan===0?` Es su último mes de siembra.${p.falta>p.n?` Las otras ${p.falta-p.n}, siémbralas de una vez o espera a ${MES[epoca(id,(p.fin+1)%12).vuelve]}.`:''}`:p.falta>p.n?` Las otras ${p.falta-p.n} van después, por tandas, para cosechar poco a poco.`:''}`;
+ const estado=()=>p.k==='no'?'Fuera de tu lista. Sube "Quieres tener" para regresarla.':p.k==='ok'?(p.sig?`Completa. Para que no se te acabe, puedes sembrar otras ${p.sig.n} ${cuando(p.sig.d)}.`:'Ya la tienes completa.'):arbol?'Todavía te falta plantarla.':p.k==='fuera'?`Ahora no es su época en Culiacán. Siémbrala en ${MES[p.vuelve]}.`:`Siembra ${p.n} ${cuando(p.d)}.${p.quedan===0?` Es su último mes de siembra.${p.falta>p.n?` Las otras ${p.falta-p.n}, siémbralas de una vez o espera a ${MES[epoca(id,(p.fin+1)%12).vuelve]}.`:''}`:p.falta>p.n?` Las otras ${p.falta-p.n} van después, por tandas, para cosechar poco a poco.`:''}`;
  const paso=(q,v,t)=>`<div class="fc-cant"><button type="button" data-${q}="-1" aria-label="Menos">−</button>${v}<button type="button" data-${q}="1" aria-label="Más">+</button></div>`;
  openSheet(`<form id="fSem2" class="fsem"><div class="fs-cab"><span class="fs-d">${DIB(id)}</span><div><h2>${esc(cname(id))}</h2><small id="fsEst"></small></div></div>
   <div class="fs-3"><div><small>Tienes</small><b>${p.tiene}</b></div><div class="q"><small>Quieres tener</small><div><button type="button" data-q="-1" aria-label="Querer menos">−</button><input id="fsQ" type="number" min="0" max="999" inputmode="numeric" aria-label="Cuántas quieres tener" value="${p.need}"><button type="button" data-q="1" aria-label="Querer más">+</button></div></div><div class="f"><small>Te faltan</small><b id="fsF"></b></div></div>
@@ -98,12 +98,10 @@ function hoja(id){const {S,esc,cname,openSheet,closeSheet,put,uid,flash}=H();con
  f.addEventListener('submit',e=>{e.preventDefault();if(document.activeElement===$q&&Number($q.value)!==p.need){quiere($q.value);return}const n=Number(f.n.value);if(!(n>0))return;
   if(arbol)put('cultivos',id,{...c(),arboles:(Number(c().arboles)||0)+n});
   else{const fe=f.fecha.value||ymd(new Date());
-   put('lotes',uid(),{cultivo:id,n,fecha:fe,donde:f.donde.value,torre:'',brote:'',ts:Date.now()});
-   const m=S.metas.find(x=>x.cultivo===id);if(m){const ss=[...(Array.isArray(m.siembras)?m.siembras:[]),{fecha:fe,n}].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(-40);put('metas',m.id,{...m,siembras:ss,ultima:fe,plantas:(Number(m.plantas)||0)+n})}
-   if(!c().siembra)put('cultivos',id,{...c(),siembra:fe})}
+   put('lotes',uid(),{cultivo:id,n,fecha:fe,donde:f.donde.value,torre:'',brote:'',ts:Date.now()});}
   closeSheet();window.FX&&FX.play('sembrar');setTimeout(()=>window.CELEBRA&&CELEBRA(document.getElementById('side'),18),80);
   const q=plan(c());flash((arbol?'¡Plantaste ':'¡Sembraste ')+n+' '+nom+'! '+(q.falta?'Tienes '+q.tiene+', te faltan '+q.falta+'.':'Ya la tienes completa.'),4500)})}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sembrar]');if(!b)return;window.FX&&FX.play('pop');hoja(b.dataset.sembrar)});
-window.SEMBRAR={panel,plan,hoja,siembras};
+window.SEMBRAR={epoca,panel,plan,hoja,siembras};
 }

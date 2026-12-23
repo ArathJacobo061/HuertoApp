@@ -48,7 +48,7 @@ function datos(){const W=H().WX(),t=new Date(),m=t.getMonth(),h=t.getHours()+t.g
    dias:d.time.map((f,i)=>({f,max:d.temperature_2m_max[i],min:d.temperature_2m_min?d.temperature_2m_min[i]:null,prob:d.precipitation_probability_max[i],mm:d.precipitation_sum[i],uv:d.uv_index_max?d.uv_index_max[i]:null,code:d.weather_code?d.weather_code[i]:null}))}}
  // promedios: temperatura del día con máxima a las 3 de la tarde
  const mx=N.max[m],mn=N.min[m],now=mn+(mx-mn)*(.5+.5*Math.cos((h-15)/24*2*Math.PI));
- const dias=[...Array(5)].map((_,i)=>{const d=new Date(t);d.setDate(d.getDate()+i);const k=d.getMonth();return{f:d.toISOString().slice(0,10),max:N.max[k],min:N.min[k],prob:Math.min(90,Math.round(N.lluvia[k]/3)),mm:null,uv:N.uv[k],code:null}});
+ const dias=[...Array(5)].map((_,i)=>{const d=new Date(t);d.setDate(d.getDate()+i);const k=d.getMonth();return{f:fechaLocal(d),max:N.max[k],min:N.min[k],prob:Math.min(90,Math.round(N.lluvia[k]/3)),mm:null,uv:N.uv[k],code:null}});
  return{vivo:false,now:Math.round(Math.max(mn,Math.min(mx,now))*10)/10,max:mx,min:mn,hum:N.hum[m],viento:N.viento[m],uv:null,uvMax:N.uv[m],et0:N.et0[m],nubes:null,prob:dias[0].prob,lluvia:null,code:null,dias,solH:null}}
 
 function avisos(D){const a=[],dl=D.dias.slice(0,2);
@@ -199,10 +199,10 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-solcapa]')
 
 // ===== Sombras y horas de sol sobre la foto del huerto =====
 // Altura aproximada (m) de lo que crece en cada cama y de las áreas: lo alto da sombra a lo bajo.
-const ALTO={limon:2.5,mango:3,naranja:2.5,aguacate:3,tomate:1.4,pepino:1.5,chile:.9,calabacita:.7,papa:.6,cebolla:.5,cebolla_morada:.5,cebolla_cambray:.4,cilantro:.4,zanahoria:.35,espinaca:.3,lechuga:.3,lechuga_romana:.35,lechuga_bola:.35,rabano:.25,fresa:.2};
+const ALTO={limon:2.5,mango:3,naranja:2.5,aguacate:3,tomate:1.4,pepino:1.5,chile:.9,calabacita:.7,papa:.6,cebolla:.5,cebolla_morada:.5,cebolla_cambray:.4,cilantro:.4,zanahoria:.35,espinaca:.3,lechuga:.3,lechuga_romana:.35,lechuga_bola:.35,rabano:.25,fresa:.2,apio:.5,brocoli:.6,chile_serrano:.9};
 const ALTO_AREA={casa:3.5,bodega:2.5,agua:1.6,otro:1};
 // horas de sol directo que pide cada cultivo como mínimo
-const PIDE={tomate:6,chile:6,calabacita:6,pepino:6,fresa:6,limon:6,mango:6,naranja:6,aguacate:6,papa:6,cebolla:6,cebolla_morada:6,cebolla_cambray:5,zanahoria:5,rabano:4,lechuga:4,lechuga_romana:4,lechuga_bola:4,espinaca:4,cilantro:4};
+const PIDE={tomate:6,chile:6,calabacita:6,pepino:6,fresa:6,limon:6,mango:6,naranja:6,aguacate:6,papa:6,cebolla:6,cebolla_morada:6,cebolla_cambray:5,zanahoria:5,rabano:4,lechuga:4,lechuga_romana:4,lechuga_bola:4,espinaca:4,cilantro:4,apio:5,brocoli:6,chile_serrano:6};
 const HOJA=/lechuga|espinaca|cilantro/;
 const esArea=b=>b.tipo&&b.tipo!=='cultivo';
 const altoDe=b=>esArea(b)?(ALTO_AREA[b.tipo]||1):b.cultivo?(ALTO[b.cultivo]??.5):.1;

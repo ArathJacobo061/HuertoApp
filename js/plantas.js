@@ -1,6 +1,7 @@
 // Mis plantas: el inventario de todo lo que tienes (plantas y árboles juntos, una casilla por planta),
 // dónde está, si ya brotó y cuándo se cosecha. La torre hidropónica se dibuja con sus 18 hoyos.
-// Cada siembra es un documento de "lotes": {cultivo, n, fecha, donde, torre, brote}
+// Cada siembra es un documento de "lotes": {cultivo, n, fecha, donde, torre, brote}. Al sacar plantas baja n (n0 guarda cuántas eran);
+// cuando no queda ninguna se le pone `fin` y sale del inventario, pero sigue sirviendo para calcular cuánto rinde.
 {
 const H=()=>window.HUERTO;
 const pad=n=>String(n).padStart(2,'0');
@@ -18,15 +19,21 @@ const BROTA={lechuga:[2,8],lechuga_romana:[2,8],lechuga_bola:[2,8],espinaca:[5,1
 const brota=id=>BROTA[id]||[5,15];
 const DONDE={esponja:'En esponja',mezcla:'En mezcla',torre:'En la torre',cama:'En el huerto'};
 function torres(){const a=H().S.ajustes.find(x=>x.id==='torres');return a&&Array.isArray(a.lista)&&a.lista.length?a.lista:[{id:'t1',nombre:'Torre 1',hoyos:18}]}
-const lotes=()=>H().S.lotes.filter(l=>!l.fallo).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+const lotes=()=>H().S.lotes.filter(H().viva).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
 const ciclo=id=>{const c=H().S.cultivos.find(x=>x.id===id);return Number(c&&c.dias)||60};
 const enTorre=t=>lotes().filter(l=>l.donde==='torre'&&(l.torre||'t1')===t.id);
 
+// cómo da cada planta (su meta o los valores de partida): una sola vez, o por varias semanas
+const perf=id=>{const c=H().S.cultivos.find(x=>x.id===id);return window.METAS&&c?METAS.perfilDe(c):{t:'unica'}};
+const continua=id=>perf(id).t==='continua';
+// hasta cuándo sirve un lote: las que dan por semanas, su temporada y 2 semanas más; las de una sola cosecha, 5 semanas ya listas
+function finDe(l){const p=perf(l.cultivo);return addD(addD(parse(l.fecha),ciclo(l.cultivo)),p.t==='continua'?(Number(p.sem)||6)*7+14:35)}
 // estado de un lote: esperando que brote, ya debía brotar, no brotó, o creciendo
 function estado(l){const d=dias(l.fecha),[a,b]=brota(l.cultivo);
- if(l.brote||l.donde==='torre'||l.donde==='cama'){const ini=parse(l.fecha),cos=addD(ini,ciclo(l.cultivo));const pct=Math.max(2,Math.min(100,d/ciclo(l.cultivo)*100));
-  return{k:'crece',pct,cos,txt:pct>=100?'Lista para cosechar':'Cosecha cerca del '+fcorta(cos)}}
+ if(l.brote||l.donde==='torre'||l.donde==='cama'){const ini=parse(l.fecha),cos=addD(ini,ciclo(l.cultivo));if(hoy0()>finDe(l))return{k:'fin',pct:100,cos,txt:continua(l.cultivo)?'Ya dio toda su cosecha. Saca las plantas para volver a sembrar.':'Lleva '+(d-ciclo(l.cultivo))+' días lista y ya se pasó. Sácala para volver a sembrar.'};const pct=Math.max(2,Math.min(100,d/ciclo(l.cultivo)*100));
+  return{k:'crece',pct,cos,txt:pct>=100?(continua(l.cultivo)?'Dando cosecha hasta cerca del '+fcorta(addD(finDe(l),-14)):'Lista para cosechar'):'Cosecha cerca del '+fcorta(cos)}}
  if(d<a)return{k:'espera',txt:'Brota en '+(a-d===1?'1 día':(a-d)+' a '+(b-d)+' días')};
+ if(hoy0()>finDe(l))return{k:'fin',pct:100,cos:addD(parse(l.fecha),ciclo(l.cultivo)),txt:'Pasó toda su temporada y nunca se anotó si brotó. Quítala para volver a sembrar.'};
  if(d<=b)return{k:'ya',txt:'Ya debería estar brotando ('+a+' a '+b+' días)'};
  return{k:'tarde',txt:'Lleva '+d+' días y no brota. Normal es '+a+' a '+b+'.'}}
 
@@ -37,12 +44,12 @@ function hojaArbol(id){const {S,esc,openSheet,closeSheet,put,flash}=H();const c=
  const op=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===(v||'')?'selected':''}>${t}</option>`).join('');
  openSheet(`<form id="fArbol"><h2>${esc(c.nombre)}</h2>
   <div class="row"><label>¿Cuántos árboles?<input name="arboles" type="number" min="0" max="50" inputmode="numeric" value="${esc(c.arboles||'')}"></label><label>Edad<select name="edad">${op(EDAD,c.edad)}</select></label></div>
-  <label>¿Cómo va la fruta?<select name="fruta">${op(FRUTA,c.fruta)}</select></label>
+  <label>¿Cómo va la fruta?<select name="fruta">${op(FRUTA,H().frutaDe(c))}</select></label>
   <label class="chk"><input type="checkbox" name="injerto" ${c.injerto?'checked':''}> Es injerto</label>
   <label>Nota<input name="nota" value="${esc(c.nota||'')}" placeholder="Ej. comprados juntos"></label>
   <div class="row" style="margin-top:12px"><button type="button" data-close>Cancelar</button><button class="go">Guardar</button></div></form>`);
  const f=document.getElementById('fArbol');f.addEventListener('submit',e=>{e.preventDefault();const fr=f.fruta.value;
-  put('cultivos',c.id,{...c,arboles:Number(f.arboles.value)||0,edad:f.edad.value,fruta:fr,frutaDesde:fr!==(c.fruta||'')?ymd(hoy0()):(c.frutaDesde||''),injerto:f.injerto.checked,nota:f.nota.value.trim()});closeSheet();flash('Guardado: '+c.nombre)})}
+  put('cultivos',c.id,{...c,arboles:Number(f.arboles.value)||0,edad:f.edad.value,fruta:fr,frutaDesde:fr?ymd(hoy0()):'',injerto:f.injerto.checked,nota:f.nota.value.trim()});closeSheet();flash('Guardado: '+c.nombre)})}
 
 // ---- El inventario: una casilla por planta (árboles incluidos), con el total, dónde están y qué sigue ----
 let FIL='todo'; // qué parte del inventario se ve
@@ -51,16 +58,17 @@ const cuantas=ls=>ls.reduce((a,l)=>a+(Number(l.n)||0),0);
 const pocos=d=>{const n=Math.round((d-hoy0())/864e5);return n<=0?'hoy':n===1?'mañana':n<14?'en '+n+' días':n<60?'en '+Math.round(n/7)+' sem':'en '+Math.round(n/30.4)+' meses'};
 // lo más importante de un grupo de siembras de la misma planta
 function sigue(ls){const E=ls.map(l=>({l,e:estado(l)}));const pt=new Set(pendTras().map(x=>x.l.id));const de=f=>E.filter(f);
- const lista=de(x=>x.e.k==='crece'&&x.e.pct>=100),tarde=de(x=>x.e.k==='tarde'),mueve=de(x=>pt.has(x.l.id)),ya=de(x=>x.e.k==='ya');
+ const lista=de(x=>x.e.k==='crece'&&x.e.pct>=100),fin=de(x=>x.e.k==='fin'),tarde=de(x=>x.e.k==='tarde'),mueve=de(x=>pt.has(x.l.id)),ya=de(x=>x.e.k==='ya');
  const pr=E.map(x=>x.e.cos).filter(Boolean).sort((a,b)=>a-b)[0],cre=de(x=>x.e.k==='crece').sort((a,b)=>b.e.pct-a.e.pct)[0];
- if(lista.length)return{p:0,k:'lista',t:'¡Lista para cosechar!',pct:100};
+ if(lista.length)return{p:0,k:'lista',t:continua(ls[0].cultivo)?'Dando cosecha':'¡Lista para cosechar!',pct:100};
+ if(fin.length)return{p:1,k:'fin',t:cuantas(fin.map(x=>x.l))+' ya terminaron',pct:100};
  if(tarde.length)return{p:1,k:'tarde',t:cuantas(tarde.map(x=>x.l))+' sin brotar'};
  if(mueve.length)return{p:2,k:'mueve',t:'Lista para trasplantar',pct:cre&&cre.e.pct};
  if(pr)return{p:3,k:'crece',t:'Cosecha '+pocos(pr),d:pr,pct:cre.e.pct};
  if(ya.length)return{p:4,k:'ya',t:'Está por brotar'};
  const a=E.map(x=>addD(parse(x.l.fecha),brota(x.l.cultivo)[0])).sort((a,b)=>a-b)[0];return{p:5,k:'espera',t:'Brota '+pocos(a)}}
 function inventario(){const {S}=H();const L=lotes();const it=[];
- S.cultivos.forEach(c=>{if(c.tipo==='perenne'){const n=Number(c.arboles)||0;if(!n)return;const f=c.fruta||'';
+ S.cultivos.forEach(c=>{if(c.tipo==='perenne'){const n=Number(c.arboles)||0;if(!n)return;const f=H().frutaDe(c);
    it.push({c,n,arbol:true,lug:[],s:{p:f==='madura'?0:6,k:f==='madura'?'lista':'arbol',t:f?FRUTA[f]:/todo/i.test(c.temporada||'')?'Da todo el año':'Da de '+(c.temporada||'—').toLowerCase()}});return}
   const ls=L.filter(l=>l.cultivo===c.id);if(ls.length)it.push({c,ls})});return it}
 function casilla(x,i){const {esc}=H();const k=x.s.k;
@@ -75,17 +83,17 @@ function verPlanta(cid){const {esc,cname,openSheet}=H();const f=LUG[FIL];const l
   <button type="button" class="ix-x" data-close>Cerrar</button></div>`);window.FX&&FX.play('sel')}
 // pasar plantas que ya brotaron a una torre o al huerto (todas o unas cuantas)
 function trasplantar(id){const {S,esc,cname,openSheet,closeSheet,put,del,uid,flash}=H();const l=S.lotes.find(x=>x.id===id);if(!l)return;
- const T=torres().map(t=>({...t,libres:t.hoyos-enTorre(t).reduce((a,x)=>a+Number(x.n||0),0)}));const t0=T.find(t=>t.libres>0);
+ const T=torres().map(t=>({...t,libres:t.hoyos-enTorre(t).reduce((a,x)=>a+Number(x.n||0),0)}));const t0=como(l.cultivo)[1]==='torre'?T.find(t=>t.libres>0):null;
  openSheet(`<form id="fTras"><div class="fc-cab"><span class="pico">${DIB(l.cultivo)}</span><h2>Trasplantar ${esc(cname(l.cultivo)).toLowerCase()}</h2></div>
   <p class="sub">Tienes ${l.n} ${DONDE[l.donde].toLowerCase()}.</p>
   <div class="row"><label>¿Cuántas?<input name="n" type="number" min="1" max="${l.n}" inputmode="numeric" required value="${Math.min(l.n,t0?t0.libres:l.n)}"></label>
-  <label>¿A dónde?<select name="a">${T.map(t=>`<option value="torre:${esc(t.id)}" ${t.libres?'':'disabled'}>${esc(t.nombre)} · ${t.libres} libres</option>`).join('')}<option value="cama" ${t0?'':'selected'}>Al huerto (cama)</option></select></label></div>
+  <label>¿A dónde?<select name="a">${T.map(t=>`<option value="torre:${esc(t.id)}" ${t.libres?t0&&t0.id===t.id?'selected':'':'disabled'}>${esc(t.nombre)} · ${t.libres} libres</option>`).join('')}<option value="cama" ${t0?'':'selected'}>Al huerto (cama)</option></select></label></div>
   <div class="row" style="margin-top:12px"><button type="button" data-close>Cancelar</button><button class="go">Trasplantar</button></div></form>`);
  const f=document.getElementById('fTras');
  f.addEventListener('submit',e=>{e.preventDefault();const n=Math.min(l.n,Number(f.n.value)||0);if(!n)return;const[dn,tid]=f.a.value.split(':');
   if(dn==='torre'){const t=T.find(x=>x.id===tid);if(n>t.libres){flash('En '+t.nombre+' solo caben '+t.libres+'.');return}}
-  const hoy=ymd(hoy0());put('lotes',uid(),{cultivo:l.cultivo,n,fecha:l.fecha,donde:dn,torre:dn==='torre'?tid:'',brote:l.brote||hoy,trasplante:hoy,ts:Date.now()});
-  if(n>=l.n)del('lotes',l.id);else put('lotes',l.id,{...l,n:l.n-n});
+  const hoy=ymd(hoy0());put('lotes',uid(),{cultivo:l.cultivo,n,n0:n,fecha:l.fecha,donde:dn,torre:dn==='torre'?tid:'',brote:l.brote||hoy,trasplante:hoy,ts:Date.now()});
+  if(n>=l.n)del('lotes',l.id);else put('lotes',l.id,{...l,n:l.n-n,n0:(l.n0||l.n)-n});
   closeSheet();flash(n+' '+cname(l.cultivo).toLowerCase()+' '+(dn==='torre'?'a '+T.find(x=>x.id===tid).nombre:'al huerto'));window.FX&&FX.play('ok')})}
 
 // ===== Inventario: casillas como de videojuego, examinar y colocar en la torre hoyo por hoyo =====
@@ -122,15 +130,17 @@ function panel(){const {S,esc,cname}=H();const L=lotes();const T=inventario();
 function examinar(id,hoyo){const {S,esc,cname,openSheet}=H();const l=S.lotes.find(x=>x.id===id);if(!l)return;const e=estado(l);const d=dias(l.fecha);const [a,b]=brota(l.cultivo);
  const donde=l.donde==='torre'?'En '+esc((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre)+(hoyo!=null?' · hoyo '+(hoyo+1):''):DONDE[l.donde]||'';
  const acc=[];
- if(e.k!=='crece')acc.push(`<button type="button" class="go" data-ex="brote" data-id="${esc(l.id)}">🌱 Ya brotó</button>`);
+ if(!['crece','fin'].includes(e.k))acc.push(`<button type="button" class="go" data-ex="brote" data-id="${esc(l.id)}">🌱 Ya brotó</button>`);
  if(e.k==='tarde')acc.push(`<button type="button" class="x" data-ex="fallo" data-id="${esc(l.id)}">No salió</button>`);
- if(['esponja','mezcla'].includes(l.donde)&&l.brote){acc.push(`<button type="button" class="go" data-ex="mover" data-id="${esc(l.id)}">🗼 Mover a la torre</button>`);acc.push(`<button type="button" data-ex="huerto" data-id="${esc(l.id)}">Pasar al huerto</button>`)}
- if(l.donde==='torre'&&hoyo!=null)acc.push(`<button type="button" class="go" data-ex="cosechar" data-id="${esc(l.id)}" data-h="${hoyo}">🧺 Cosechar esta</button>`);
+ if(['esponja','mezcla'].includes(l.donde)&&l.brote){const t=como(l.cultivo)[1]==='torre',m=[`<button type="button" class="${t?'go':''}" data-ex="mover" data-id="${esc(l.id)}">🗼 Mover a la torre</button>`,`<button type="button" class="${t?'':'go'}" data-ex="huerto" data-id="${esc(l.id)}">Pasar al huerto</button>`];acc.push(...(t?m:m.reverse()))}
+ const sola=l.donde==='torre'&&hoyo!=null&&!continua(l.cultivo)&&perf(l.cultivo).u!=='kg';
+ if(e.k==='crece'&&e.pct>=60)acc.push(`<button type="button" class="go" data-ex="${sola?'cosechar':'cosecha'}" data-id="${esc(l.id)}" ${sola?`data-h="${hoyo}"`:''}>🧺 ${sola?'Cosechar esta':'Anotar cosecha'}</button>`);
+ if(['torre','cama'].includes(l.donde)||e.k==='fin')acc.push(`<button type="button" class="${e.k==='fin'?'go':''}" data-ex="sacar" data-id="${esc(l.id)}" ${hoyo!=null?`data-h="${hoyo}"`:''}>${hoyo!=null?'Sacar esta planta':l.n===1?'Ya la saqué':'Ya saqué las '+l.n}</button>`);
  acc.push(`<button type="button" data-ex="editar" data-id="${esc(l.id)}">Editar</button>`);
  openSheet(`<div class="iexam st-${e.k}"><div class="ix-luz"><span class="ix-d">${DIB(l.cultivo)}</span><b class="ix-n">×${hoyo!=null?1:l.n}</b></div>
   <h2>${esc(cname(l.cultivo))}</h2><p class="ix-donde">${donde}</p>
   <div class="ix-datos"><div><small>Sembrada</small><b>${fcorta(parse(l.fecha))}</b><span>${d===0?'hoy':d===1?'ayer':'hace '+d+' días'}</span></div>
-   <div><small>${e.k==='crece'?'Cosecha':'Brota en'}</small><b>${e.k==='crece'?fcorta(e.cos):a+'–'+b+' días'}</b><span>${e.k==='crece'?(e.pct>=100?'¡ya!':Math.max(0,Math.round((e.cos-hoy0())/864e5))+' días'):l.brote?'ya brotó':'aún no'}</span></div></div>
+   <div><small>${e.cos?'Cosecha':'Brota en'}</small><b>${e.cos?fcorta(e.cos):a+'–'+b+' días'}</b><span>${e.cos?(e.k==='fin'?'ya pasó':e.pct>=100?'¡ya!':Math.max(0,Math.round((e.cos-hoy0())/864e5))+' días'):l.brote?'ya brotó':'aún no'}</span></div></div>
   ${e.k==='crece'?`<div class="pbar big ix-bar"><i style="width:${e.pct}%"></i><em>${Math.round(e.pct)}%</em></div>`:''}
   <p class="ix-msg">${e.txt}</p>
   <div class="ix-acc">${acc.join('')}</div><button type="button" class="ix-x" data-close>Cerrar</button></div>`);window.FX&&FX.play('sel')}
@@ -139,9 +149,19 @@ function examinar(id,hoyo){const {S,esc,cname,openSheet}=H();const l=S.lotes.fin
 function colocar(srcId,tid,i){const {S,put,del,uid,cname}=H();const src=S.lotes.find(x=>x.id===srcId);const t=torres().find(x=>x.id===tid);if(!src||!t)return false;
  if(mapaTorre(t)[i])return false;const hoy=ymd(hoy0());
  const dst=enTorre(t).find(l=>l.cultivo===src.cultivo&&l.fecha===src.fecha&&Array.isArray(l.pos));
- if(dst)put('lotes',dst.id,{...dst,n:Number(dst.n)+1,pos:[...dst.pos,i]});
- else put('lotes',uid(),{cultivo:src.cultivo,n:1,fecha:src.fecha,donde:'torre',torre:tid,brote:src.brote||hoy,trasplante:hoy,pos:[i],ts:Date.now()});
- if(Number(src.n)<=1){del('lotes',src.id);ELEG=null}else put('lotes',src.id,{...src,n:Number(src.n)-1});return true}
+ if(dst)put('lotes',dst.id,{...dst,n:Number(dst.n)+1,n0:(dst.n0||Number(dst.n))+1,pos:[...dst.pos,i]});
+ else put('lotes',uid(),{cultivo:src.cultivo,n:1,n0:1,fecha:src.fecha,donde:'torre',torre:tid,brote:src.brote||hoy,trasplante:hoy,pos:[i],ts:Date.now()});
+ if(Number(src.n)<=1){del('lotes',src.id);ELEG=null}else put('lotes',src.id,{...src,n:Number(src.n)-1,n0:(src.n0||Number(src.n))-1});return true}
+
+// ---- Sacar plantas: lo que se cosecha entero o ya terminó deja libre su lugar, y Sembrar lo vuelve a pedir ----
+function baja(l,k,fecha,hoyo){const {S,put}=H();const n=Math.max(0,Number(l.n)-k),o={...l,n,n0:l.n0||Number(l.n)};
+ if(Array.isArray(l.pos))o.pos=hoyo!=null?l.pos.filter(p=>p!==hoyo):l.pos.slice(0,n);
+ if(!n)o.fin=fecha||ymd(hoy0());put('lotes',l.id,o);
+ // cama vacía: la salud, la etapa y los frutos eran de las plantas que ya no están
+ if(!n&&l.donde==='cama'&&!lotes().some(x=>x.cultivo===l.cultivo&&x.donde==='cama'))S.camas.filter(b=>b.cultivo===l.cultivo&&(b.frutos||b.etapa||b.salud&&b.salud!=='sana')).forEach(b=>put('camas',b.id,{...b,frutos:0,etapa:'',salud:'sana'}))}
+const sacables=id=>{const L=lotes().filter(l=>l.cultivo===id&&['crece','fin'].includes(estado(l).k)),R=L.filter(l=>estado(l).pct>=95);return R.length?R:L};
+// saca n plantas empezando por las más viejas
+function sacar(id,n,fecha){let q=n;for(const l of sacables(id)){if(q<=0)break;const k=Math.min(q,Number(l.n)||0);baja(l,k,fecha);q-=k}return n-q}
 
 function hoja(id,donde,torre){const {S,esc,cname,openSheet,closeSheet,put,del,uid,flash}=H();const l=id?S.lotes.find(x=>x.id===id):null;
  const cs=S.cultivos.filter(c=>c.tipo!=='perenne').sort((a,b)=>a.nombre.localeCompare(b.nombre));const T=torres();const v=l||{cultivo:'',n:'',fecha:ymd(hoy0()),donde:donde||'esponja',torre:torre||'t1',brote:''};
@@ -156,11 +176,8 @@ function hoja(id,donde,torre){const {S,esc,cname,openSheet,closeSheet,put,del,ui
  const b=f.querySelector('[data-pl-borra]');if(b)b.addEventListener('click',()=>{if(confirm('¿Borrar esta siembra?')){del('lotes',l.id);closeSheet()}});
  f.addEventListener('submit',e=>{e.preventDefault();const[dn,tid]=f.donde.value.split(':');const n=Number(f.n.value);
   if(dn==='torre'){const t=T.find(x=>x.id===tid);if(t&&n>libres(t)){flash('En '+t.nombre+' solo quedan '+libres(t)+' hoyos libres.');return}}
-  const o={...(l||{}),cultivo:f.cultivo.value,n,fecha:f.fecha.value,donde:dn,torre:dn==='torre'?tid:'',brote:f.brote.checked?(v.brote||ymd(hoy0())):'',ts:(l&&l.ts)||Date.now()};delete o.id;
+  const o={...(l||{}),cultivo:f.cultivo.value,n,n0:n,fecha:f.fecha.value,donde:dn,torre:dn==='torre'?tid:'',brote:f.brote.checked?(v.brote||ymd(hoy0())):'',ts:(l&&l.ts)||Date.now()};delete o.id;if(Array.isArray(o.pos)){if(dn==='torre'&&tid===(l.torre||'t1'))o.pos=o.pos.slice(0,n);else delete o.pos}
   put('lotes',l?l.id:uid(),o);
-  // la meta de producción y la fecha de siembra del cultivo usan estas siembras
-  if(!l){const m=S.metas.find(x=>x.cultivo===o.cultivo);if(m){const ss=[...(Array.isArray(m.siembras)?m.siembras:[]),{fecha:o.fecha,n}].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(-40);put('metas',m.id,{...m,siembras:ss,ultima:ss[ss.length-1].fecha,plantas:(Number(m.plantas)||0)+n})}
-   const c=S.cultivos.find(x=>x.id===o.cultivo);if(c&&!c.siembra)put('cultivos',c.id,{...c,siembra:o.fecha})}
   closeSheet();flash('Anotado: '+n+' '+cname(o.cultivo).toLowerCase())})}
 
 // agregar o cambiar una torre (nombre y número de hoyos)
@@ -178,7 +195,16 @@ function hojaTorre(id){const {S,esc,openSheet,closeSheet,put,flash}=H();const T=
 
 
 // para la lista "Hoy" del modo General
-function avisos(){const {cname}=H();return lotes().filter(l=>estado(l).k==='tarde').map(l=>({t:cname(l.cultivo)+' no ha brotado',s:l.n+' '+(DONDE[l.donde]||'').toLowerCase()+' · lleva '+dias(l.fecha)+' días'}))}
+// (una línea por planta: lo que no brotó, lo que ya se trasplanta y lo que ya terminó)
+function avisos(){const {cname,esc}=H();const L=lotes(),out=[];
+ const junta=(ls,f,muchas,chip)=>{const ids=[...new Set(ls.map(l=>l.cultivo))];
+  // más de 3 a la vez: un solo renglón, para que la lista de Hoy no se vuelva interminable
+  if(ids.length>3){out.push({id:ids[0],a:'data-ir="plantas"',t:muchas(ids.length),s:ids.map(i=>cname(i).toLowerCase()).join(', '),chip});return}
+  ids.forEach(id=>{const xs=ls.filter(l=>l.cultivo===id);out.push({id,a:`data-inv="${esc(id)}"`,...f(cname(id).toLowerCase(),xs,cuantas(xs))})})};
+ junta(L.filter(l=>estado(l).k==='tarde'),(nom,xs,n)=>({t:nom.replace(/^./,m=>m.toUpperCase())+' no ha brotado',s:n+' sin brotar · lleva '+dias(xs[0].fecha)+' días',chip:'Revisa'}),n=>'Dime si ya brotaron '+n+' cultivos','Revisa');
+ junta(pendTras().map(x=>x.l),(nom,xs,n)=>({t:'Trasplanta '+n+(n===1?' planta de ':' plantas de ')+nom,s:como(xs[0].cultivo)[1]==='torre'&&libresTorres()?'A la torre':H().S.camas.some(b=>b.cultivo===xs[0].cultivo)?'A su cama del huerto':'Al huerto: las torres están llenas',chip:'Trasplante'}),n=>n+' cultivos listos para trasplantar','Trasplante');
+ junta(L.filter(l=>estado(l).k==='fin'),(nom,xs,n)=>({t:n===1?'Saca la planta de '+nom:'Saca las '+n+' plantas de '+nom,s:!xs[0].brote?'Nunca se anotó si brotaron':continua(xs[0].cultivo)?'Ya dieron toda su cosecha':'Ya se pasaron de su fecha',chip:'Terminó'}),n=>'Saca las plantas de '+n+' cultivos','Terminó');
+ return out}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],[data-pl-edit],[data-pl-torre],[data-pl-arbol],[data-pl-tras]');if(!b)return;
  if(b.dataset.plTras){trasplantar(b.dataset.plTras);return}
@@ -188,13 +214,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pl-nuevo],
  if(b.dataset.plEdit){hoja(b.dataset.plEdit);return}});
 
 // para la pestaña Cosechar: cada lote que ya brotó, con su fecha de cosecha
-function porCosechar(){return lotes().filter(l=>estado(l).k!=='tarde').map(l=>({id:l.cultivo,n:Number(l.n)||0,donde:estado(l).k!=='crece'?'germinando '+(l.donde==='mezcla'?'en mezcla':'en esponja'):l.donde==='torre'?'en '+((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre):(DONDE[l.donde]||'').toLowerCase(),fecha:addD(parse(l.fecha),ciclo(l.cultivo)),pct:estado(l).pct}))}
+function porCosechar(){return lotes().filter(l=>!['tarde','fin'].includes(estado(l).k)).map(l=>({id:l.cultivo,n:Number(l.n)||0,donde:estado(l).k!=='crece'?'germinando '+(l.donde==='mezcla'?'en mezcla':'en esponja'):l.donde==='torre'?'en '+((torres().find(t=>t.id===(l.torre||'t1'))||{nombre:'la torre'}).nombre):(DONDE[l.donde]||'').toLowerCase(),fecha:addD(parse(l.fecha),ciclo(l.cultivo)),pct:estado(l).pct}))}
 const tiene=id=>H().S.lotes.some(l=>l.cultivo===id);
 // cómo se siembra cada planta: [dónde empieza, a dónde va, días hasta trasplantar]
 const COMO={lechuga:['esponja','torre',21],lechuga_romana:['esponja','torre',21],lechuga_bola:['esponja','torre',21],espinaca:['esponja','torre',21],cilantro:['esponja','torre',21],
  fresa:['esponja','torre',45],apio:['esponja','torre',50],brocoli:['esponja','torre',28],tomate:['esponja','cama',35],chile:['esponja','cama',45],chile_serrano:['esponja','cama',45],
  zanahoria:['cama'],rabano:['cama'],papa:['cama'],cebolla:['cama'],cebolla_morada:['cama'],cebolla_cambray:['cama'],calabacita:['cama'],pepino:['cama']};
-const como=id=>COMO[id]||['esponja','cama',30];
+// si la planta tiene su cama en la foto, del semillero va a su cama; las que no (las lechugas) van a la torre
+const como=id=>{const k=COMO[id]||['esponja','cama',30];return k[1]==='torre'&&H().S.camas.some(b=>b.cultivo===id)?[k[0],'cama',k[2]]:k};
 const libresTorres=()=>torres().reduce((a,t)=>a+Math.max(0,t.hoyos-enTorre(t).reduce((s,x)=>s+Number(x.n||0),0)),0);
 // lo que ya está listo para pasar de la esponja a la torre o al huerto
 function pendTras(){return lotes().filter(l=>['esponja','mezcla'].includes(l.donde)&&l.brote&&como(l.cultivo)[2]&&dias(l.fecha)>=como(l.cultivo)[2]).map(l=>({l,a:como(l.cultivo)[1]==='torre'&&libresTorres()?'torre':'cama'}))}
@@ -213,10 +240,15 @@ document.addEventListener('click',e=>{const {S,put,uid,cname,closeSheet,flash,re
  else if(k==='fallo'){if(confirm('¿Quitar estas '+l.n+' semillas?')){put('lotes',l.id,{...l,fallo:ymd(hoy0())});closeSheet()}}
  else if(k==='mover'){if(!libresTorres()){window.FX&&FX.play('nope');flash('Tus torres están llenas. Agrega otra torre o pásalas al huerto.');return}ELEG=l.id;closeSheet();window.FX&&FX.play('sel');render();setTimeout(()=>{const t=document.querySelector('.tcard.colocando');t&&t.scrollIntoView({behavior:'smooth',block:'center'})},120)}
  else if(k==='huerto'){closeSheet();trasplantar(l.id)}
+ else if(k==='cosecha'){closeSheet();METAS.cosechar(l.cultivo)}
+ else if(k==='sacar'){const h=x.dataset.h!=null?Number(x.dataset.h):null,n=h!=null?1:Number(l.n);if(estado(l).k!=='fin'&&!confirm(n===1?'¿Sacar esta planta?':'¿Sacar las '+n+' plantas?'))return;
+  baja(l,n,null,h);closeSheet();window.FX&&FX.play('ok');flash((n===1?'Sacaste 1 planta de ':'Sacaste '+n+' plantas de ')+cname(l.cultivo).toLowerCase()+'. Ya hay lugar para sembrar.',5000)}
  else if(k==='editar'){closeSheet();hoja(l.id)}
- else if(k==='cosechar'){const i=Number(x.dataset.h);const u=window.METAS?((S.metas.find(m=>m.cultivo===l.cultivo)||{}).u||'pieza'):'pieza';
-  put('cosechas',uid(),u==='kg'?{cultivo:l.cultivo,fecha:ymd(hoy0()),kg:0,nota:'De la torre',ts:Date.now()}:{cultivo:l.cultivo,fecha:ymd(hoy0()),cant:1,unidad:u,kg:0,nota:'De la torre',ts:Date.now()});
-  const pos=(Array.isArray(l.pos)?l.pos:[]).filter(p=>p!==i);if(Number(l.n)<=1)H().del('lotes',l.id);else put('lotes',l.id,{...l,n:Number(l.n)-1,pos});
+ else if(k==='cosechar'){const i=Number(x.dataset.h);const u=perf(l.cultivo).u||'pieza';
+  put('cosechas',uid(),{cultivo:l.cultivo,fecha:ymd(hoy0()),cant:1,unidad:u,kg:0,nota:'De la torre',ts:Date.now()});
+  baja(l,1,null,i);
   closeSheet();window.FX&&FX.play('cosecha');setTimeout(()=>window.CELEBRA&&CELEBRA(document.getElementById('side'),16),80);flash('¡Cosechaste 1 '+cname(l.cultivo).toLowerCase()+'! El hoyo quedó libre.')}});
-window.PLANTAS={panel,avisos,torres,porCosechar,tiene,como,pendTras,libresTorres,brota};
+// cuántas plantas cuentan como tuyas: vivas y que todavía den
+const cuenta=id=>cuantas(lotes().filter(l=>l.cultivo===id&&estado(l).k!=='fin'));
+window.PLANTAS={estado,cuenta,sacar,sacables,panel,avisos,torres,porCosechar,tiene,como,pendTras,libresTorres,brota};
 }

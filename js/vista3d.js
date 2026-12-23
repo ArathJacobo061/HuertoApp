@@ -195,7 +195,7 @@ function panel(){const h=H();if(!h)return;const sd=$('v3dSide');const b=h.S.cama
  // etapa
  const c=I.c,E=I.E||[],ei=I.ei||0;const fin=c&&h.cosechaEst(c);const faltan=fin?Math.ceil((fin-h.parse(h.today()))/864e5):null;
  const etapa=c?`<div class="sec">Etapa de la planta</div><div class="etp">${E.map((e,i)=>`<div class="${i<ei?'done':i===ei?'now':''}"><i></i><small>${h.esc(e)}</small></div>`).join('')}</div>
-  <div class="lines">${c.tipo==='perenne'?(h.enTemporada(c)?'Árbol en temporada de fruta':'Árbol fuera de temporada · '+h.esc(c.temporada||'')):faltan==null?'Pon la fecha de siembra para calcular cuánto falta':faltan>0?`Faltan <b>${faltan} días</b> para cosechar (${h.esc(fin.toLocaleDateString('es-MX',{day:'numeric',month:'short'}))})`:'¡Lista para cosechar!'}</div>`:'';
+  <div class="lines">${c.tipo==='perenne'?(h.enTemporada(c)?'Árbol en temporada de fruta':'Árbol fuera de temporada · '+h.esc(c.temporada||'')):faltan==null||I.k.fuera?h.esc(I.k.info)+(I.k.fuera?': míralas en Mis plantas':''):faltan>0?`Faltan <b>${faltan} días</b> para cosechar (${h.esc(fin.toLocaleDateString('es-MX',{day:'numeric',month:'short'}))})`:'¡Lista para cosechar!'}</div>`:'';
  const sens=[['Humedad del suelo',hz?Math.round(hz.v)+'%':'—',hz?(hz.vivo?'en vivo':'a mano'):'sin sensor',z&&z.haH,'#7cc8ff'],
   ['Temperatura',h.haNum(SN.t)!=null?h.num(h.haNum(SN.t),1)+'°':'—',h.haNum(SN.t)!=null?'sensor del huerto':'sin sensor',SN.t,'#f2b84b'],
   ['Humedad del aire',h.haNum(SN.ha)!=null?Math.round(h.haNum(SN.ha))+'%':'—',h.haNum(SN.ha)!=null?'en vivo':'sin sensor',SN.ha,'#9ad7ff'],
