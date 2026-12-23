@@ -108,6 +108,12 @@ Arriba de la foto hay dos modos: **Estado** (salud, riego, etapas) y **Producci�
 
 Para que el pronóstico sea exacto, anota lo que ya tienes sembrado ("Ya tengo sembrado") y cada siembra nueva ("Sembré"). Con 3 cosechas o más anotadas en 6 semanas, la app ajusta el rendimiento a lo que dan tus plantas de verdad. Las siembras sugeridas también salen en el Plan de la semana. El código está en `js/metas.js` (los valores de partida de cada cultivo están en `PERFIL`).
 
+**Las tres pestañas de Producción**
+
+1. **Sembrar** (`js/sembrar.js`): "Ya tengo" y "Me faltan", con las plantas y los árboles. `plan(c)` es la única cuenta de cuántas quieres, cuántas tienes, cuántas faltan y cuántas sembrar ahora; los avisos y el detalle de Metas la usan también. Al tocar una planta se cambia "Quieres tener" (se guarda en `cultivos/<id>.quiero`; en 0 la planta sale de la lista) o se anota la siembra. Sin meta ni número propio se usa lo sugerido para una familia de 4 (`PERFIL`).
+2. **Mis plantas** (`js/plantas.js`): el inventario, una casilla por planta con el total de todas sus siembras, árboles incluidos. Los botones de arriba filtran por lugar (semillero, torres, huerto, árboles).
+3. **Cosecha**: lo listo, el calendario y las metas.
+
 ## Versión limpia (diciembre)
 
 - Tablero en una sola pantalla de compu: foto del huerto + panel. Modos arriba: General, Riego, Clima, Salud, Producción (cada uno con su color de fondo, animaciones y sonidos; la bocina los apaga).
