@@ -66,11 +66,11 @@ function panel(){const {S}=H();const cs=S.cultivos;if(!cs.length)return'<p class
  const cu=ya.length?cuando(ya[0].p.d):'';
  const cab=`<div class="scab"><div class="sc-n"><b data-cuenta="${ok.length}">${ok.length}</b><span>ya las tienes<br>completas</span></div><div class="sc-n parte"><b data-cuenta="${parte}">${parte}</b><span>las tienes,<br>faltan algunas</span></div><div class="sc-n falta"><b data-cuenta="${sin}">${sin}</b><span>todavía<br>no tienes</span></div>
   <div class="sc-b" role="img" aria-label="${ok.length} completas, ${parte} a medias y ${sin} sin sembrar"><i style="flex:${ok.length}"></i><i class="parte" style="flex:${parte}"></i><i class="falta" style="flex:${sin}"></i></div></div>`;
- let i=0;const g=(t,s,xs,k,f=tile)=>xs.length?`<div class="sgr k-${k}"><div class="sgr-t"><span>${t} <em>${xs.length}</em></span>${s?`<small>${s}</small>`:''}</div><div class="${f===mini?'sms':'sfs'}">${xs.map(x=>f(x,i++)).join('')}</div></div>`:'';
+ let i=0;const g=(t,s,xs,k,f=tile)=>xs.length?`<div class="sgr k-${k}"><div class="sgr-t">${t?`<span>${t} <em>${xs.length}</em></span>`:''}${s?`<small>${s}</small>`:''}</div><div class="${f===mini?'sms':'sfs'}">${xs.map(x=>f(x,i++)).join('')}</div></div>`:'';
  return `<div class="sembrar">${total?cab:''}
   ${g('Ya tengo','Completas, no hace falta sembrar más por ahora',ok,'ok',mini)}
   ${g('Me faltan',ya.length?`En naranja, cuántas sembrar ${cu}. Toca la planta para anotarla`:'Nada que sembrar esta semana. Abajo de cada una dice cuándo sigue.',faltan,'falta')}
-  ${g('Fuera de tu lista','Lo que ya tienes plantado sigue en Mis plantas',no,'no',mini)}</div>`}
+  ${no.length?`<details class="sfuera"><summary>Fuera de tu lista (${no.length})</summary>${g('','Lo que ya tienes plantado sigue en Mis plantas',no,'no',mini)}</details>`:''}</div>`}
 
 // hoja de una planta: tienes / quieres / faltan, y abajo anotar lo que sembraste
 function hoja(id){const {S,esc,cname,openSheet,closeSheet,put,uid,flash}=H();const c0=S.cultivos.find(x=>x.id===id);if(!c0)return;
