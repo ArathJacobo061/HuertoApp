@@ -14,7 +14,7 @@ clima();setInterval(clima,600000);haConnect();setInterval(render,60000);
 // ===== Catálogo: la lista de arath son 22 (dic 2026) =====
 // [id, nombre, zona, días a cosecha]  ·  frutales: [id, nombre, temporada]
 const CATALOGO_V=20;
-const ANUALES=[['tomate','Tomate',80],['chile','Chile jalapeño',85],['chile_serrano','Chile serrano',85],['calabacita','Calabacita',50],['pepino','Pepino',55],['fresa','Fresas',90],['zanahoria','Zanahoria',75],['rabano','Rábano',28],['papa','Papa',100],['cebolla','Cebolla',120],['cebolla_cambray','Cebolla cambray',70],['cebolla_morada','Cebolla morada',120],['lechuga','Lechuga orejona',55],['lechuga_romana','Lechuga romana',65],['brocoli','Brócoli',80],['apio','Apio',100],['espinaca','Espinaca',45],['cilantro','Cilantro',45]];
+const ANUALES=[['tomate','Tomate',80],['chile','Chile jalapeño',85],['chile_serrano','Chile serrano',85],['calabacita','Calabacita',50],['pepino','Pepino',55],['fresa','Fresas',90],['zanahoria','Zanahoria',75],['rabano','Rábano',28],['papa','Papa',100],['cebolla','Cebolla',120],['cebolla_cambray','Cebolla cambray',70],['cebolla_morada','Cebolla morada',120],['lechuga','Lechuga orejona',55],['lechuga_bola','Lechuga bola',75],['brocoli','Brócoli',80],['apio','Apio',100],['espinaca','Espinaca',45],['cilantro','Cilantro',45]];
 const FRUTALES=[['limon','Limón','Todo el año, más en verano'],['mango','Mango','May a ago'],['naranja','Naranja','Nov a mar'],['aguacate','Aguacate','Jul a oct']];
 // 4 zonas de riego según el agua que toma cada planta
 const ZONAS4=[{id:'z1',nombre:'Zona 1 · Hojas',flujo:4,dias:[0,1,2,3,4,5,6],hora:'07:00',minutos:10,umbral:50},
@@ -39,7 +39,7 @@ function migrarCamas(){const aj=S.ajustes.find(x=>x.id==='camas');if(aj&&Number(
  if(S.ajustes.some(x=>x.id==='foto'))del('ajustes','foto');try{localStorage.removeItem('huerto-foto')}catch(e){}
  put('ajustes','camas',{v:CAMAS_V})}
 // Lo que ya está sembrado (dic 2026): se anota una sola vez en cada copia de la app que aún no lo tenga.
-const SIEMBRAS0=[['torre1-lechuga-bola','lechuga_romana',11,'2026-11-30','torre','t1',1],['torre1-brocoli','brocoli',2,'2026-11-30','torre','t1',1],
+const SIEMBRAS0=[['torre1-lechuga-bola','lechuga_bola',11,'2026-11-30','torre','t1',1],['torre1-brocoli','brocoli',2,'2026-11-30','torre','t1',1],
  ['fresa-esponja','fresa',6,'2026-12-15','esponja'],['fresa-mezcla','fresa',8,'2026-12-15','mezcla'],['tomate','tomate',8,'2026-12-15','esponja'],
  ['jalapeno','chile',8,'2026-12-15','esponja'],['orejona','lechuga',30,'2026-12-15','esponja'],['cilantro','cilantro',16,'2026-11-30','esponja']];
 function siembrasIniciales(){if(S.ajustes.some(x=>x.id==='siembras0'))return;
@@ -56,21 +56,21 @@ function camaChiles(){if(S.ajustes.some(x=>x.id==='camaChiles'))return;const e=S
  if(e&&e.cultivo==='chile'&&!S.camas.some(b=>b.cultivo==='chile_serrano')){const h=Math.round(e.h/2*10000)/10000;
   put('camas','cE',{...e,h,mitad:'a'});put('camas','cE2',{nombre:'Cama E (abajo)',cultivo:'chile_serrano',x:e.x,y:Math.round((e.y+h)*10000)/10000,w:e.w,h:Math.round((e.h-h)*10000)/10000,mitad:'b'})}
  put('ajustes','camaChiles',{v:1})}
-// Una versión anterior dejó el brócoli fuera de la lista; arath lo quiere: vuelve a la cantidad sugerida
+// Una versión anterior dejó el brócoli y la bola fuera de la lista; arath los quiere: vuelven a la cantidad sugerida
 function regresaBrocoli(){if(!S.ajustes.some(x=>x.id==='lista21'))return;
- const c=S.cultivos.find(x=>x.id==='brocoli');if(c&&c.quiero===0){const x={...c};delete x.quiero;put('cultivos',c.id,x)}
+ S.cultivos.filter(c=>['brocoli','lechuga_bola'].includes(c.id)&&c.quiero===0).forEach(c=>{const x={...c};delete x.quiero;put('cultivos',c.id,x)});
  del('ajustes','lista21')}
-// La lechuga bola es la misma que la romana: pasa todo lo registrado a la romana y quita la repetida.
-// Cada documento movido guarda antes:'lechuga_bola' por si hubiera que separarlas.
-function juntarRomana(){const B='lechuga_bola',R='lechuga_romana';const r=S.cultivos.find(x=>x.id===R),b=S.cultivos.find(x=>x.id===B);if(!r)return;
- ['lotes','cosechas','camas'].forEach(col=>S[col].filter(x=>x.cultivo===B).forEach(x=>put(col,x.id,{...x,cultivo:R,antes:B})));
+// arath tiene una sola lechuga además de la orejona, y es redonda: es la bola (75 días), no romana.
+// Pasa a bola todo lo que haya como romana (también lo que una versión anterior juntó ahí) y quita la repetida.
+function juntarBola(){const B='lechuga_bola',R='lechuga_romana';const r=S.cultivos.find(x=>x.id===R),b=S.cultivos.find(x=>x.id===B);
+ ['lotes','cosechas','camas'].forEach(col=>S[col].filter(x=>x.cultivo===R).forEach(x=>{const o={...x,cultivo:B};delete o.antes;put(col,x.id,o)}));
  const mb=S.metas.find(m=>m.cultivo===B),mr=S.metas.find(m=>m.cultivo===R);
- if(mb&&!mr){put('metas','m-'+R,{...mb,cultivo:R,antes:B});del('metas',mb.id)}
- if(!b)return;if(b.siembra&&(!r.siembra||b.siembra<r.siembra))put('cultivos',R,{...r,siembra:b.siembra});
- if(!(mb&&mr))del('cultivos',B)}
+ if(mr&&!mb){const o={...mr,cultivo:B};delete o.antes;put('metas','m-'+B,o);del('metas',mr.id)}
+ if(!r)return;const o={...catalogo().find(c=>c.id===B),...(b||{})};if(r.siembra&&(!o.siembra||r.siembra<o.siembra))o.siembra=r.siembra;if(o.quiero==null&&r.quiero!=null)o.quiero=r.quiero;
+ put('cultivos',B,o);if(!(mb&&mr))del('cultivos',R)}
 let sincronizado=false;
 // Deja exactamente las plantas del catálogo: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(regresaBrocoli,1900);setTimeout(juntarRomana,2000);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(regresaBrocoli,1900);setTimeout(juntarBola,2000);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});
