@@ -253,6 +253,7 @@ document.addEventListener('click',e=>{const {S,put,uid,cname,closeSheet,flash,re
   baja(l,n,null,h);closeSheet();window.FX&&FX.play('ok');flash((n===1?'Sacaste 1 planta de ':'Sacaste '+n+' plantas de ')+cname(l.cultivo).toLowerCase()+'. Ya hay lugar para sembrar.',5000)}
  else if(k==='editar'){closeSheet();hoja(l.id)}
  else if(k==='cosechar'){const i=Number(x.dataset.h);const u=perf(l.cultivo).u||'pieza';
+  const antes={...l};window.deshacerTambien&&deshacerTambien(()=>put('lotes',antes.id,antes)); // Deshacer regresa la planta a su hoyo
   put('cosechas',uid(),{cultivo:l.cultivo,fecha:ymd(hoy0()),cant:1,unidad:u,kg:0,nota:'De la torre',ts:Date.now()});
   baja(l,1,null,i);
   closeSheet();window.FX&&FX.play('cosecha');setTimeout(()=>window.CELEBRA&&CELEBRA(document.getElementById('side'),16),80);flash('¡Cosechaste 1 '+cname(l.cultivo).toLowerCase()+'! El hoyo quedó libre.')}});

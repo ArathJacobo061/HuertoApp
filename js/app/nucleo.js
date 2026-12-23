@@ -37,14 +37,22 @@ const guardarPronto=()=>{clearTimeout(saveLocal.t);saveLocal.t=setTimeout(saveLo
 window.addEventListener('pagehide',()=>{if(saveLocal.t)saveLocal()});
 let rq=0;const pedirRender=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render()})};
 async function put(col,id,obj){
- obj={...obj,id};const i=S[col].findIndex(x=>x.id===id);if(i>=0)S[col][i]=obj;else S[col].push(obj);pedirRender();
+ obj={...obj,id};const i=S[col].findIndex(x=>x.id===id);if(i<0&&DESHACE[col])setTimeout(()=>deshacer(col,id),150);if(i>=0)S[col][i]=obj;else S[col].push(obj);pedirRender();
  if(db&&!local){try{const o={...obj};delete o.id;await db.collection(col).doc(id).set(o)}catch(e){flash('No se pudo guardar: '+e.message)}}else guardarPronto();
 }
 async function del(col,id){
  S[col]=S[col].filter(x=>x.id!==id);pedirRender();
  if(db&&!local){try{await db.collection(col).doc(id).delete()}catch(e){flash('No se pudo borrar: '+e.message)}}else guardarPronto();
 }
-function flash(t,ms=9000){const b=$('banner');b.textContent=t;b.style.display='block';clearTimeout(flash.t);flash.t=setTimeout(()=>b.style.display='none',ms)}
+// Lo nuevo que se anota por error se puede quitar al momento: el aviso trae "Deshacer" unos segundos
+const DESHACE={cosechas:'Cosecha anotada'};let DESHACE_EXTRA=null; // lo que hay que regresar además (p. ej. la planta a su hoyo)
+window.deshacerTambien=f=>{DESHACE_EXTRA=f};
+function deshacer(col,id){const b=$('banner');const extra=DESHACE_EXTRA;DESHACE_EXTRA=null;if(!S[col].some(x=>x.id===id))return;
+ const t=b.style.display==='block'&&b.textContent&&!b.classList.contains('undo')?b.textContent:DESHACE[col];
+ b.textContent='';b.classList.add('undo');const s=document.createElement('span');s.textContent=t;const x=document.createElement('button');x.type='button';x.textContent='Deshacer';
+ x.onclick=()=>{del(col,id);if(extra)extra();b.classList.remove('undo');window.FX&&FX.play('cerrar');flash('Listo, lo quité',2500)};b.append(s,x);b.style.display='flex';
+ clearTimeout(flash.t);flash.t=setTimeout(()=>{b.style.display='none';b.classList.remove('undo')},8000)}
+function flash(t,ms=9000){const b=$('banner');b.classList.remove('undo');b.textContent=t;b.style.display='block';clearTimeout(flash.t);flash.t=setTimeout(()=>b.style.display='none',ms)}
 $('banner').addEventListener('click',()=>$('banner').style.display='none');
 // Achica una foto (máx. `max` px por lado, JPEG): una foto de celular no cabe en el navegador.
 function achicarFoto(f,max=1600){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();

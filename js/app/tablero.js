@@ -219,3 +219,19 @@ document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const d=[...docu
  const fs=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea,summary,[tabindex="0"]')].filter(x=>x.offsetParent!==null);if(!fs.length)return;
  const a=fs[0],z=fs[fs.length-1];if(!d.contains(document.activeElement)){e.preventDefault();a.focus()}else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
 
+
+// ===== Mis registros: ver y borrar cosechas, riegos o notas equivocadas (dos toques para borrar) =====
+const REG={cosechas:'Cosechas',riegos:'Riegos',bitacora:'Notas'};
+function registros(col){const fila=x=>{const d=col==='cosechas'?`<b>${esc(cname(x.cultivo))}</b><small>${x.unidad&&x.unidad!=='kg'?num(x.cant||0)+' '+esc(x.unidad)+(x.cant==1?'':'s'):num(x.kg||0,1)+' kg'}${x.nota?' · '+esc(x.nota):''}</small>`
+  :col==='riegos'?`<b>${esc((zona(x.zona)||{nombre:'Zona '+x.zona}).nombre)}</b><small>${num(x.minutos||0)} min · ${num(x.litros||0)} L${x.nota?' · '+esc(x.nota):''}</small>`
+  :`<b>${esc(x.texto||x.tipo||'Nota')}</b><small>${esc(x.tipo||'')}</small>`;
+  return `<div class="rgfila"><span class="rgf">${fmtD(x.fecha)}</span><span class="rgd">${d}</span><button type="button" class="rgdel" data-borra="${esc(col)}:${esc(x.id)}" aria-label="Borrar">✕</button></div>`};
+ const xs=[...S[col]].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0)).slice(0,80);
+ openSheet(`<h2>Mis registros</h2><div class="seg rgtabs">${Object.entries(REG).map(([k,t])=>`<button type="button" data-registros="${k}" aria-pressed="${k===col}">${t} <small>${S[k].length}</small></button>`).join('')}</div>
+  <p class="sub">¿Anotaste algo mal? Toca ✕ y luego <b>Borrar</b> para quitarlo. Así tus cuentas quedan reales.</p>
+  <div class="rglista">${xs.length?xs.map(fila).join(''):'<p class="sub">No hay nada anotado.</p>'}</div>
+  <div class="row" style="margin-top:12px"><button type="button" data-close>Cerrar</button></div>`)}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-registros]');if(r){registros(r.dataset.registros);return}
+ const b=e.target.closest('[data-borra]');if(!b)return;
+ if(!b.classList.contains('seguro')){document.querySelectorAll('.rgdel.seguro').forEach(x=>{x.classList.remove('seguro');x.textContent='✕'});b.classList.add('seguro');b.textContent='Borrar';window.FX&&FX.play('tic');return}
+ const [col,id]=b.dataset.borra.split(':');del(col,id);window.FX&&FX.play('cerrar');const f=b.closest('.rgfila');f&&f.classList.add('fuera');setTimeout(()=>registros(col),250);flash('Borrado')});

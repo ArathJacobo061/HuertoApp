@@ -72,7 +72,7 @@ function avisoCama(b,I){I=I||bedInfo(b);const c=I.c;if(!c)return{...AVISO.vacia,
  if(I.k.fuera)return{...AVISO.crece,k:'crece',t:I.k.info};
  return{...AVISO.vacia,k:'vacia',t:'Sin sembrar'}}
 function leyendaHTML(){const n={};S.camas.filter(b=>!isArea(b)).forEach(b=>{const k=avisoCama(b).k;n[k]=(n[k]||0)+1});
- return [['plaga','Revisar'],['agua','Pide agua'],['cosecha','Cosechar'],['sembrar','Sembrar'],['crece','Creciendo'],['vacia','Vacía']].filter(([k])=>n[k]).map(([k,t])=>`<span style="--c:${AVISO[k].col}" title="${t}"><i></i>${AVISO[k].ico?AVISO[k].ico:''}<em>${t}</em><b>${n[k]}</b></span>`).join('')}
+ return [['plaga','Revisar'],['agua','Pide agua'],['cosecha','Cosechar'],['sembrar','Sembrar'],['crece','Creciendo'],['arbol','Árboles'],['vacia','Vacía']].filter(([k])=>n[k]).map(([k,t])=>`<span style="--c:${AVISO[k].col}" title="${t}"><i></i>${AVISO[k].ico?AVISO[k].ico:''}<em>${t}</em><b>${n[k]}</b></span>`).join('')}
 function pintaCamas(){{const lg=$('leyenda');if(lg){lg.hidden=MODO!=='estado';if(MODO==='estado')lg.innerHTML=leyendaHTML()}}{const tf=$('torresFoto');if(tf)tf.innerHTML=`<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tfg" x1="0" x2="1"><stop offset="0" stop-color="#b9c3cc"/><stop offset=".45" stop-color="#f3f6f8"/><stop offset="1" stop-color="#a9b3bc"/></linearGradient></defs></svg>`+torresHTML()}const C=MODO==='clima'&&window.CLIMA;
  $('sombras').innerHTML=C?C.sombrasSVG():'';const ro=$('solRosa');ro.hidden=!C;if(C){ro.innerHTML=C.rosa();$('light').style.background=C.luz()}
  const prim=new Map();S.camas.forEach(x=>{const c=!isArea(x)&&cropOf(x);if(c){const w=c.nombre.split(' ')[0];prim.set(w,(prim.get(w)||0)+1)}});

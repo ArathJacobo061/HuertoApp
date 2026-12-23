@@ -1349,3 +1349,17 @@ body[data-modo="estado"] .bed .tag em{color:var(--c);font-weight:800}
 .fc-chips button:hover{border-color:var(--lime)}
 @media (prefers-reduced-motion:no-preference){.side:not(.quieto) .fc-tabs button{animation:invIn .3s backwards;animation-delay:calc(var(--n,0)*50ms)}.fc-cuerpo{animation:invIn .25s}}
 @media(max-width:700px){.leyenda{top:auto;bottom:52px}.fc-tabs b{font-size:13px}.fc-tabs button{padding:7px 2px}.fcab h2{font-size:24px}}
+/* Mis registros */
+.cc-acc{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.rg-ver{margin-left:8px;font-size:12px;padding:2px 10px;min-height:0}
+.rgtabs{display:flex;gap:6px;margin:6px 0}.rgtabs button{flex:1}.rgtabs small{opacity:.7}
+.rglista{display:grid;gap:6px;max-height:55vh;overflow:auto}
+.rgfila{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--edge);transition:opacity .25s,transform .25s}
+.rgfila.fuera{opacity:0;transform:translateX(30px)}
+.rgf{flex:none;width:64px;font-size:12px;color:var(--mute)}.rgd{flex:1;display:grid;min-width:0}.rgd small{color:var(--mute);font-size:12px}
+.rgdel{flex:none;min-width:36px;min-height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:var(--mute);cursor:pointer}
+.rgdel.seguro{background:#ff4d5e;border-color:#ff4d5e;color:#fff;font-weight:800}
+/* aviso con Deshacer: flota abajo, a la vista */
+.banner.undo{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60;align-items:center;gap:14px;max-width:min(92vw,520px);padding:10px 10px 10px 16px;border-radius:16px;background:rgba(10,22,14,.96);border:1px solid var(--lime);box-shadow:0 10px 30px rgba(0,0,0,.5);color:var(--ink);font-weight:600}
+.banner.undo span{flex:1}
+.banner.undo button{flex:none;padding:8px 14px;border-radius:12px;border:0;background:var(--lime);color:#0b1a0e;font-weight:800;cursor:pointer}
