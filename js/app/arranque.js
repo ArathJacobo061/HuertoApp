@@ -56,6 +56,10 @@ function camaChiles(){if(S.ajustes.some(x=>x.id==='camaChiles'))return;const e=S
  if(e&&e.cultivo==='chile'&&!S.camas.some(b=>b.cultivo==='chile_serrano')){const h=Math.round(e.h/2*10000)/10000;
   put('camas','cE',{...e,h,mitad:'a'});put('camas','cE2',{nombre:'Cama E (abajo)',cultivo:'chile_serrano',x:e.x,y:Math.round((e.y+h)*10000)/10000,w:e.w,h:Math.round((e.h-h)*10000)/10000,mitad:'b'})}
  put('ajustes','camaChiles',{v:1})}
+// Las lechugas viven en las torres hidropónicas, no en camas: sus camas quedan para el apio y el brócoli (una sola vez)
+function camasLibres(){if(S.ajustes.some(x=>x.id==='camasLibres'))return;
+ [['cB','lechuga','apio'],['cC','lechuga_bola','brocoli']].forEach(([id,de,a])=>{const b=S.camas.find(x=>x.id===id);if(b&&b.cultivo===de&&!S.camas.some(x=>x.cultivo===a))put('camas',id,{...b,cultivo:a})});
+ put('ajustes','camasLibres',{v:1})}
 // Una versión anterior dejó el brócoli y la bola fuera de la lista; arath los quiere: vuelven a la cantidad sugerida
 function regresaBrocoli(){if(!S.ajustes.some(x=>x.id==='lista21'))return;
  S.cultivos.filter(c=>['brocoli','lechuga_bola'].includes(c.id)&&c.quiero===0).forEach(c=>{const x={...c};delete x.quiero;put('cultivos',c.id,x)});
@@ -70,7 +74,7 @@ function juntarBola(){const B='lechuga_bola',R='lechuga_romana';const r=S.cultiv
  put('cultivos',B,o);if(!(mb&&mr))del('cultivos',R)}
 let sincronizado=false;
 // Deja exactamente las plantas del catálogo: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(regresaBrocoli,1900);setTimeout(juntarBola,2000);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(regresaBrocoli,1900);setTimeout(juntarBola,2000);setTimeout(camasLibres,2100);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});

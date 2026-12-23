@@ -47,8 +47,16 @@ function tanqueHTML(b,I){const lv=I.lv!=null?Math.max(0,Math.min(100,I.lv)):null
   <rect x="5" y="10" width="34" height="38" rx="6" fill="#1d3b52" stroke="#cfe9ff" stroke-width="2"/>
   <g clip-path="url(#tqc${esc(b.id)})"><path class="tq-ola" d="M-30 ${y} q7 -3 14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 V60 H-30Z" fill="${lv!=null?'#5bb8ff':'rgba(91,184,255,.55)'}"/></g>
   <rect x="12" y="4" width="20" height="7" rx="2.5" fill="#cfe9ff"/><path d="M9 20h26M9 34h26" stroke="rgba(207,233,255,.35)" stroke-width="1.5"/></svg>
-  <b>Tinaco</b><small>${lv!=null?num(lv)+'% · ':''}${b.capacidad?num(b.capacidad)+' L':'agua'}</small></div>`}
-function pintaCamas(){const C=MODO==='clima'&&window.CLIMA;
+  <span class="tqt"><b>Tinaco</b><small>${lv!=null?num(lv)+'% · ':''}${b.capacidad?num(b.capacidad)+' L':'agua'}</small></span></div>`}
+// Torres hidropónicas en la foto (en el hueco de abajo a la derecha): cada hoyo verde es una planta
+function torresHTML(){const P=window.PLANTAS;if(!P)return'';const T=P.torres();if(!T.length)return'';
+ const L=S.lotes.filter(l=>!l.fallo&&l.donde==='torre');
+ return T.map((t,k)=>{const n=Math.min(t.hoyos,L.filter(l=>(l.torre||'t1')===t.id).reduce((a,l)=>a+Number(l.n||0),0));const cols=Math.max(3,Math.ceil(t.hoyos/6)),rows=Math.ceil(t.hoyos/cols);
+  const W=12+cols*10,H=16+rows*10;let hs='';for(let i=0;i<t.hoyos;i++){const cx=6+5+(i%cols)*10,cy=10+5+Math.floor(i/cols)*10;hs+=`<circle cx="${cx}" cy="${cy}" r="3.6" fill="${i<n?'#7ed957':'#25302a'}" ${i<n?'class="tf-h"':''} style="--i:${i}"/>`}
+  return `<button type="button" class="tfoto${n>=t.hoyos?' llena':''}" data-torre-foto="${esc(t.id)}" style="--k:${k}" aria-label="${esc(t.nombre)}: ${n} de ${t.hoyos} hoyos con planta"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+   <rect x="2" y="4" width="${W-4}" height="${H-6}" rx="5" fill="url(#tfg)" stroke="#e8eef3" stroke-width="1.2"/><rect x="5" y="1" width="${W-10}" height="5" rx="2" fill="#9aa4ae"/>${hs}</svg>
+   <b>${esc(t.nombre.replace(/^Torre\s*/i,'T'))}</b><small>${n}/${t.hoyos}</small></button>`}).join('')}
+function pintaCamas(){{const tf=$('torresFoto');if(tf)tf.innerHTML=`<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tfg" x1="0" x2="1"><stop offset="0" stop-color="#b9c3cc"/><stop offset=".45" stop-color="#f3f6f8"/><stop offset="1" stop-color="#a9b3bc"/></linearGradient></defs></svg>`+torresHTML()}const C=MODO==='clima'&&window.CLIMA;
  $('sombras').innerHTML=C?C.sombrasSVG():'';const ro=$('solRosa');ro.hidden=!C;if(C){ro.innerHTML=C.rosa();$('light').style.background=C.luz()}
  const prim=new Map();S.camas.forEach(x=>{const c=!isArea(x)&&cropOf(x);if(c){const w=c.nombre.split(' ')[0];prim.set(w,(prim.get(w)||0)+1)}});
  // nombre corto para la etiqueta: "Lechuga orejona" → "Orejona" si hay otra lechuga; si no, la primera palabra
@@ -61,7 +69,7 @@ function renderPhoto(){
  const F=foto();const v=$('viewer');v.style.setProperty('--ar',F.ar);
  if($('foto').getAttribute('src')!==F.url){$('foto').src=F.url;document.documentElement.style.setProperty('--foto',`url("${String(F.url).replace(/["\\]/g,'')}")`)}
  const h=new Date().getHours();$('light').style.background=h>=20||h<6?'rgba(50,70,150,.28)':h>=18?'rgba(255,170,90,.22)':h<8?'rgba(255,200,140,.18)':'transparent';
- {const r=$('relleno');r.hidden=F.url!==FOTO_DEF.url;if(!r.hidden&&!r.style.backgroundImage)r.style.backgroundImage=`url("${FOTO_DEF.url}")`}v.classList.toggle('editing',EDIT);document.body.classList.toggle('consel',!!(SEL||FOCUS));
+ {const r=$('relleno');r.hidden=F.url!==FOTO_DEF.url;if(!r.hidden&&!r.style.backgroundImage)r.style.backgroundImage=`url("${FOTO_DEF.url}")`;const tf=$('torresFoto');if(tf)tf.hidden=r.hidden}v.classList.toggle('editing',EDIT);document.body.classList.toggle('consel',!!(SEL||FOCUS));
  v.classList.toggle('modo-prod',MODO!=='estado');v.dataset.modo=MODO;document.body.dataset.modo=MODO;[...$('modo').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===MODO));
  const bad={produccion:window.METAS?window.METAS.resumen():0,salud:S.camas.filter(b=>b.salud&&b.salud!=='sana').length,riego:zonas().filter(z=>zoneState(z).atr).length};Object.keys(bad).forEach(k=>{const e=$('modoN-'+k);if(e){e.textContent=bad[k]||'';e.hidden=!bad[k]}});
  pintaCamas();
@@ -113,7 +121,8 @@ function selectBed(id){SEL=id;FOCUS=null;if(!id)CHIP='all';else{const bb=S.camas
  $('cfgBtn').onclick=()=>cfgAbre(true);$('cfgX').onclick=()=>cfgAbre(false);$('cfgDlg').addEventListener('click',e=>{if(e.target.id==='cfgDlg')cfgAbre(false)});
  $('fab').onclick=()=>regAbre(true);$('regX').onclick=()=>regAbre(false);$('regDlg').addEventListener('click',e=>{if(e.target.id==='regDlg')regAbre(false)});
  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('regDlg').classList.contains('on'))regAbre(false);else if($('cfgDlg').classList.contains('on'))cfgAbre(false)});
- $('side').addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){let ir=b.dataset.ir;if(ir==='plantas'){window.METAS&&METAS.vista('plantas');ir='produccion';LADO='';if(MODO==='produccion'){render();return}}const t=$('modo').querySelector(`[data-m="${ir}"]`);t&&t.click()}});
+ $('torresFoto')&&$('torresFoto').addEventListener('click',e=>{if(!e.target.closest('[data-torre-foto]'))return;window.FX&&FX.play('pop');window.METAS&&METAS.vista('plantas');LADO='';if(MODO==='produccion'){render();return}const t=$('modo').querySelector('[data-m="produccion"]');t&&t.click()});
+$('side').addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b){let ir=b.dataset.ir;if(ir==='plantas'){window.METAS&&METAS.vista('plantas');ir='produccion';LADO='';if(MODO==='produccion'){render();return}}const t=$('modo').querySelector(`[data-m="${ir}"]`);t&&t.click()}});
  $('modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m===MODO)return;MODO=b.dataset.m;try{localStorage.setItem('huerto-modo',MODO)}catch(x){}const vw=$('viewer');vw.classList.remove('cambio');void vw.offsetWidth;vw.classList.add('cambio');clearTimeout(vw._t);vw._t=setTimeout(()=>vw.classList.remove('cambio'),900);window.FX&&window.FX.modo(MODO,Number(($('modoN-'+MODO)||{}).textContent)||0);SEL=null;FOCUS=null;CHIP='all';VIEW={s:1,x:0,y:0};applyView(true);renderPhoto();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
  $('side').addEventListener('click',e=>{const el=e.target.closest('[data-bed]');if(el)selectBed(el.dataset.bed);const ar=e.target.closest('[data-area]');if(ar)goArea(ar.dataset.area)});
  // Huerto en grande: el recuadro crece dentro de la página a todo lo ancho y empuja lo demás hacia abajo

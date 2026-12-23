@@ -1277,3 +1277,21 @@ ul.alertas.suave li.a-bad{background:rgba(255,255,255,.04);border-color:var(--am
 @keyframes ivLate{50%{transform:scale(1.1)}}
 @keyframes ivPlop{0%{transform:scale(.2)}100%{transform:scale(1)}}
 @keyframes ivNope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* Torres hidropónicas en la foto */
+.torresfoto{position:absolute;left:74.46%;top:77.54%;width:16.3%;height:15.17%;display:flex;justify-content:center;align-items:stretch;gap:6%;padding:1.5% 1.5% 2%;border-radius:6px;background:radial-gradient(ellipse at 50% 100%,rgba(0,0,0,.6),rgba(20,30,22,.78));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);z-index:3}
+.torresfoto[hidden]{display:none}
+.tfoto{position:relative;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;padding:0;border:0;background:none;cursor:pointer;min-width:0;min-height:0;color:#fff}
+.tfoto svg{flex:1 1 0;height:0;min-height:0;width:100%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));transition:transform .2s}
+.tfoto:hover svg{transform:translateY(-3px) scale(1.04)}
+.tfoto b,.tfoto small{transform:scale(var(--inv,1));transform-origin:50% 100%;white-space:nowrap;line-height:1.1;text-shadow:0 1px 3px #000}
+.tfoto b{font:800 10px Manrope,sans-serif}.tfoto small{font-size:9px;font-weight:700;color:#c6f36b}
+.tfoto.llena small{color:#7ed957}
+@media (prefers-reduced-motion:no-preference){.tf-h{animation:tfLate 3s ease-in-out infinite;animation-delay:calc(var(--i)*.12s)}}
+@keyframes tfLate{50%{fill:#b6f08a}}
+/* el letrero del tinaco va acostado sobre el pasto para dejar ver las torres */
+.bed.agua .tq{bottom:0;top:auto;flex-direction:row;gap:5px;padding:3px 9px 3px 5px;border-radius:12px}
+.bed.agua .tq svg{width:20px;height:25px}
+.bed.agua .tq>b,.bed.agua .tq>small{display:block}
+.bed.agua .tq .tqt{display:flex;flex-direction:column;align-items:flex-start}
+.bed.agua .tq::after{display:none}
