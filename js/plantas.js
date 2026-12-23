@@ -223,7 +223,9 @@ const tiene=id=>H().S.lotes.some(l=>l.cultivo===id);
 // cómo se siembra cada planta: [dónde empieza, a dónde va, días hasta trasplantar]
 const COMO={lechuga:['esponja','torre',21],lechuga_romana:['esponja','torre',21],lechuga_bola:['esponja','torre',21],espinaca:['esponja','torre',21],cilantro:['esponja','torre',21],
  fresa:['esponja','torre',45],apio:['esponja','torre',50],brocoli:['esponja','cama',28],tomate:['esponja','cama',35],chile:['esponja','cama',45],chile_serrano:['esponja','cama',45],
- zanahoria:['cama'],rabano:['cama'],papa:['cama'],cebolla:['cama'],cebolla_morada:['cama'],cebolla_cambray:['cama'],calabacita:['cama'],pepino:['cama']};
+ zanahoria:['cama'],rabano:['cama'],papa:['cama'],cebolla:['cama'],cebolla_morada:['cama'],
+ // pepino y calabacita resienten que les muevan las raíces: pasan jóvenes y con todo y esponja
+ cebolla_cambray:['esponja','cama',42],calabacita:['esponja','cama',21],pepino:['esponja','cama',21]};
 // se pueden dar en torre pero ahí rinden poco: van a tierra y la app no les ofrece torre (lo que ya esté en una torre se queda ahí)
 const SIN_TORRE=new Set(['chile','chile_serrano','tomate','pepino','calabacita','brocoli','cebolla_cambray']);
 // si la planta tiene su cama en la foto, del semillero va a su cama; las que no (las lechugas) van a la torre
