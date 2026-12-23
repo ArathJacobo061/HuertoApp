@@ -11,7 +11,7 @@ window.addEventListener('hashchange',tab);setTimeout(tab,0);
 if('serviceWorker' in navigator&&window.isSecureContext&&!window.claude&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 clima();setInterval(clima,600000);haConnect();setInterval(render,60000);
-// ===== Lista definitiva de plantas (23) =====
+// ===== Catálogo: la lista de arath son 21; lechuga bola y brócoli quedan fuera (ver lista21) =====
 // [id, nombre, zona, días a cosecha]  ·  frutales: [id, nombre, temporada]
 const CATALOGO_V=20;
 const ANUALES=[['tomate','Tomate',80],['chile','Chile jalapeño',85],['chile_serrano','Chile serrano',85],['calabacita','Calabacita',50],['pepino','Pepino',55],['fresa','Fresas',90],['zanahoria','Zanahoria',75],['rabano','Rábano',28],['papa','Papa',100],['cebolla','Cebolla',120],['cebolla_cambray','Cebolla cambray',70],['cebolla_morada','Cebolla morada',120],['lechuga','Lechuga orejona',55],['lechuga_romana','Lechuga romana',65],['lechuga_bola','Lechuga bola',75],['brocoli','Brócoli',80],['apio','Apio',100],['espinaca','Espinaca',45],['cilantro','Cilantro',45]];
@@ -56,9 +56,13 @@ function camaChiles(){if(S.ajustes.some(x=>x.id==='camaChiles'))return;const e=S
  if(e&&e.cultivo==='chile'&&!S.camas.some(b=>b.cultivo==='chile_serrano')){const h=Math.round(e.h/2*10000)/10000;
   put('camas','cE',{...e,h,mitad:'a'});put('camas','cE2',{nombre:'Cama E (abajo)',cultivo:'chile_serrano',x:e.x,y:Math.round((e.y+h)*10000)/10000,w:e.w,h:Math.round((e.h-h)*10000)/10000,mitad:'b'})}
  put('ajustes','camaChiles',{v:1})}
+// La lista de arath son 21 (dic 2026): lechuga bola y brócoli salen de lo que hay que sembrar, pero sus plantas siguen en Mis plantas (una sola vez)
+function lista21(){if(S.ajustes.some(x=>x.id==='lista21'))return;
+ ['lechuga_bola','brocoli'].forEach(id=>{const c=S.cultivos.find(x=>x.id===id);if(c&&c.quiero==null)put('cultivos',id,{...c,quiero:0})});
+ put('ajustes','lista21',{v:1})}
 let sincronizado=false;
-// Deja exactamente las 19 plantas: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
-function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
+// Deja exactamente las plantas del catálogo: agrega las que faltan, pone los nombres de la lista y quita las que no están (una sola vez).
+function sincronizarCatalogo(){if(sincronizado)return;sincronizado=true;setTimeout(anotaLlave,4000);migrarZonas();migrarCamas();setTimeout(siembrasIniciales,1500);setTimeout(arbolesIniciales,1600);setTimeout(camaChiles,1800);setTimeout(lista21,1900);const aj=S.ajustes.find(x=>x.id==='catalogo');if(aj&&Number(aj.v)>=CATALOGO_V)return;
  const C=catalogo(),ids=new Set(C.map(c=>c.id));
  C.forEach(c=>{const ya=S.cultivos.find(x=>x.id===c.id);if(!ya)put('cultivos',c.id,c);else if(ya.nombre!==c.nombre)put('cultivos',c.id,{...ya,nombre:c.nombre})});
  S.cultivos.filter(x=>!ids.has(x.id)).forEach(x=>{S.camas.filter(b=>b.cultivo===x.id).forEach(b=>put('camas',b.id,{...b,cultivo:''}));S.metas.filter(m=>m.cultivo===x.id).forEach(m=>del('metas',m.id));del('cultivos',x.id)});

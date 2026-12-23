@@ -54,7 +54,7 @@ function tile({c,p},i){const {esc}=H();const pct=p.need?Math.min(100,p.tiene/p.n
  const der=p.k==='ya'?`<span class="sf-n"><small>${p.arbol?'Falta':'Siembra'}</small><b>${p.n}</b></span>`:p.k==='luego'?`<span class="sf-n luego"><small>${corta(p.d)}</small><b>${p.n}</b></span>`:p.k==='fuera'?`<span class="sf-n luego"><small>Espera a</small><b class="mes">${MES[p.vuelve].slice(0,3)}</b></span>`:'';
  const nota=p.k==='ya'&&!p.arbol&&p.quedan===0?'<em class="sf-ult">⏳ Último mes</em>':'';
  return `<button type="button" class="sf k-${p.k}" data-sembrar="${esc(c.id)}" style="--i:${i}"><span class="sf-d">${DIB(c.id)}</span>
-  <span class="sf-t"><b>${esc(c.nombre)}</b><small>${p.k==='no'?'No la quieres por ahora':p.falta?`Tienes <strong>${p.tiene}</strong> de ${p.need}`:''}</small>${p.k==='no'?'':nota||`<span class="sf-b"><i style="width:${pct}%"></i></span>`}</span>${p.k==='no'?'':der}</button>`}
+  <span class="sf-t"><b>${esc(c.nombre)}</b><small>${p.falta?`Tienes <strong>${p.tiene}</strong> de ${p.need}`:''}</small>${nota||`<span class="sf-b"><i style="width:${pct}%"></i></span>`}</span>${der}</button>`}
 // las completas van en chiquito: dibujo, cuántas y nombre
 const mini=({c,p},i)=>`<button type="button" class="sm" data-sembrar="${H().esc(c.id)}" style="--i:${i}"><span>${DIB(c.id)}<b>${p.tiene}</b></span><small>${H().esc(c.nombre)}</small></button>`;
 function panel(){const {S}=H();const cs=S.cultivos;if(!cs.length)return'<p class="sub">No hay plantas en tu lista.</p>';
@@ -70,13 +70,13 @@ function panel(){const {S}=H();const cs=S.cultivos;if(!cs.length)return'<p class
  return `<div class="sembrar">${total?cab:''}
   ${g('Ya tengo','Completas, no hace falta sembrar más por ahora',ok,'ok',mini)}
   ${g('Me faltan',ya.length?`En naranja, cuántas sembrar ${cu}. Toca la planta para anotarla`:'Nada que sembrar esta semana. Abajo de cada una dice cuándo sigue.',faltan,'falta')}
-  ${g('No las quiero por ahora','',no,'no')}</div>`}
+  ${g('Fuera de tu lista','Lo que ya tienes plantado sigue en Mis plantas',no,'no',mini)}</div>`}
 
 // hoja de una planta: tienes / quieres / faltan, y abajo anotar lo que sembraste
 function hoja(id){const {S,esc,cname,openSheet,closeSheet,put,uid,flash}=H();const c0=S.cultivos.find(x=>x.id===id);if(!c0)return;
  const c=()=>S.cultivos.find(x=>x.id===id)||c0;let p=plan(c0);const arbol=p.arbol;const n0=p.n||(p.sig&&p.sig.n)||1;const b=brota(id);const nom=esc(cname(id).toLowerCase());
  const razon=()=>p.fijo?`Lo elegiste tú. Lo sugerido son ${p.sug}.`:arbol?'':p.meta?`Calculado para tu meta de ${H().num(p.meta.meta)} ${p.meta.u==='kg'?'kg':p.meta.u==='pieza'?'piezas':'manojos'} al mes.`:'Sugerido para una familia de 4. Cámbialo si quieres más o menos.';
- const estado=()=>p.k==='no'?'No la quieres por ahora.':p.k==='ok'?(p.sig?`Completa. La siguiente tanda son ${p.sig.n}, ${cuando(p.sig.d)}.`:'Ya la tienes completa.'):arbol?'Todavía te falta plantarla.':p.k==='fuera'?`Ahora no es su época en Culiacán. Siémbrala en ${MES[p.vuelve]}.`:`Siembra ${p.n} ${cuando(p.d)}.${p.quedan===0?` Es su último mes de siembra.${p.falta>p.n?` Las otras ${p.falta-p.n}, siémbralas de una vez o espera a ${MES[epoca(id,(p.fin+1)%12).vuelve]}.`:''}`:p.falta>p.n?` Las otras ${p.falta-p.n} van después, por tandas, para cosechar poco a poco.`:''}`;
+ const estado=()=>p.k==='no'?'Fuera de tu lista. Sube "Quieres tener" para regresarla.':p.k==='ok'?(p.sig?`Completa. La siguiente tanda son ${p.sig.n}, ${cuando(p.sig.d)}.`:'Ya la tienes completa.'):arbol?'Todavía te falta plantarla.':p.k==='fuera'?`Ahora no es su época en Culiacán. Siémbrala en ${MES[p.vuelve]}.`:`Siembra ${p.n} ${cuando(p.d)}.${p.quedan===0?` Es su último mes de siembra.${p.falta>p.n?` Las otras ${p.falta-p.n}, siémbralas de una vez o espera a ${MES[epoca(id,(p.fin+1)%12).vuelve]}.`:''}`:p.falta>p.n?` Las otras ${p.falta-p.n} van después, por tandas, para cosechar poco a poco.`:''}`;
  const paso=(q,v,t)=>`<div class="fc-cant"><button type="button" data-${q}="-1" aria-label="Menos">−</button>${v}<button type="button" data-${q}="1" aria-label="Más">+</button></div>`;
  openSheet(`<form id="fSem2" class="fsem"><div class="fs-cab"><span class="fs-d">${DIB(id)}</span><div><h2>${esc(cname(id))}</h2><small id="fsEst"></small></div></div>
   <div class="fs-3"><div><small>Tienes</small><b>${p.tiene}</b></div><div class="q"><small>Quieres tener</small><div><button type="button" data-q="-1" aria-label="Querer menos">−</button><input id="fsQ" type="number" min="0" max="999" inputmode="numeric" aria-label="Cuántas quieres tener" value="${p.need}"><button type="button" data-q="1" aria-label="Querer más">+</button></div></div><div class="f"><small>Te faltan</small><b id="fsF"></b></div></div>
