@@ -162,7 +162,7 @@ function renderSide(){const sd=$('side');if(sd.contains(document.activeElement)&
  if(PROD()&&!(b&&isArea(b))){const M=window.METAS;
   if(b){const I=bedInfo(b);sd.innerHTML=`<h3><span><span class="zdot" style="background:${I.col}"></span>${esc(b.nombre)}</span><button class="x" type="button" data-area="all">Cerrar</button></h3><h2 style="font-size:30px;line-height:1.05;margin-bottom:10px">${esc(I.c?I.c.nombre:'Sin cultivo')}</h2>`+(I.c?`<div class="metas-p">${M.panel([I.c.id])}</div>`:'<p class="sub">Asigna un cultivo a esta cama en modo Estado para ponerle meta.</p>');return}
   if(FOCUS){const ids=[...new Set(S.camas.filter(x=>FOCUS.includes(x.id)).map(x=>x.cultivo).filter(Boolean))];sd.innerHTML=`<div class="metas-p">${M.panel(ids)}</div><div class="opts"><button type="button" data-area="all">Ver todo el huerto</button></div>`;return}
-  sd.innerHTML=`<div class="metas-p">${M.panel(null)}</div>`;mover('cKg',sd);if(!sd.classList.contains('quieto'))window.CUENTA&&CUENTA(sd);return}
+  sd.innerHTML=`<div class="metas-p">${M.panel(null)}</div>`;if(sd.querySelector('.ccal'))mover('cKg',sd);if(!sd.classList.contains('quieto'))window.CUENTA&&CUENTA(sd);return}
  if(!b&&FOCUS){const t=CHIP.slice(0,1),id=CHIP.slice(2);const bs=S.camas.filter(x=>FOCUS.includes(x.id));const z=t==='z'?zona(id):null;const c=t==='c'?S.cultivos.find(x=>x.id===id):null;
   const zs=z?zoneState(z):null;const hv=z?haNum(z.haH):null;const nx=z?proxRiegos(z,8)[0]:null;const k=c?cropState(c,false):null;
   sd.innerHTML=`<h3><span>${z?'Zona de riego':'Cultivo'} · ${bs.length} camas</span><button class="x" type="button" data-area="all">Cerrar</button></h3><h2 style="font-size:30px;line-height:1.05;margin-bottom:12px">${esc(z?z.nombre:c?c.nombre:'')}</h2>
